@@ -101,9 +101,9 @@ Arguments:
 - `due_date`: optional date in `YYYY-MM-DD`.
 - `priority`: optional. One of `low`, `medium`, `high`, or `urgent`. Defaults to `medium`.
 - `assignee_user_ids`: optional user ids. Omit it to assign the authenticated user. Owners and admins may assign any project member. Members may only include themselves. The first id becomes the primary assignee.
-- `tag_names`: optional. Omit it to store no tags. Names are trimmed, limited to 100 characters, and deduplicated.
+- `tag_names`: choose these yourself from the title and description. Do not ask the user which tags to use, and do not omit them. Prefer tags already returned on that project's tasks. If none fit, use the project defaults: `bug`, `mejora`, `urgente`, and `documentación`. Send at least one. Add a new short name only when none of those describe the task. Names are trimmed, limited to 100 characters, and deduplicated.
 
-Confirm the project, milestone, title, and assignees before calling this tool. Do not say the task was created unless the tool returns it.
+Confirm the project, milestone, title, and assignees before calling this tool. Choose the tags without a separate confirmation. Do not say the task was created unless the tool returns it.
 
 This tool requires the `tasks:write` OAuth scope. If the call fails because that scope is missing, ask the user to reconnect Worb in their AI client so the permission is granted.
 
@@ -120,7 +120,7 @@ Arguments:
 - `milestone_id`: optional. It must belong to the task's project.
 - `due_date`: optional date in `YYYY-MM-DD`.
 - `priority`: optional. One of `low`, `medium`, `high`, or `urgent`.
-- `tag_names`: optional. When provided, it replaces the task tags. An empty array clears them. Omit it to leave tags unchanged.
+- `tag_names`: omit it unless the user asks to change tags. When they do, choose the new set yourself from tags already used on the project, or from `bug`, `mejora`, `urgente`, and `documentación`. Do not ask which tags to apply. Providing the array replaces the current tags. An empty array clears them.
 - `assignee_user_ids`: optional. Adds those users. It does not remove existing assignees. Owners and admins may add any project member. Members may only add themselves.
 - `remove_assignee_user_ids`: optional. Removes those users from `task_assignees`. Owners and admins may remove any assignee. Members may only remove themselves. If the same id is in both lists, it is removed. If the removed user is the primary assignee, the next remaining assignee becomes primary, or the primary assignee is cleared when nobody remains.
 
@@ -179,3 +179,4 @@ This tool uses the `projects:read` OAuth scope.
 - Do not use these tools to read or change another user's projects, milestones, tasks, or standup.
 - To assign someone other than the caller, call `list_project_members` first and pass only returned `user_id` values.
 - To create subtasks of an existing task, call `create_task` once per subtask with the same `parent_task_id`.
+- On every `create_task` call, decide `tag_names` from the task content. Reuse tags already on the project, or `bug`, `mejora`, `urgente`, and `documentación`. Do not ask the user to pick tags.
