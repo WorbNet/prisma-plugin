@@ -13,7 +13,7 @@
       "name": "worb-profile",
       "description": "Use Worb to read and update the authenticated user's own profile, and to list their projects, through the Worb MCP server.",
       "source": "./",
-      "skills": ["./skills/worb-profile", "./skills/worb-projects"]
+      "skills": ["./skills/prisma-profile", "./skills/prisma-projects"]
     }
   ]
 }

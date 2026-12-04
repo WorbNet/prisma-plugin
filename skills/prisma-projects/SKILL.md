@@ -1,11 +1,11 @@
 ---
 name: prisma-projects
-description: Use Prisma (backed by the Worb MCP server) to list the authenticated user's own projects, milestones, tasks, open task queues, and standup.
+description: Use Prisma (backed by the Worb MCP server) to list the authenticated user's projects, milestones, tasks, members, open task queues, and standup, and to create, update, or delete tasks and milestones.
 ---
 
 # Prisma Projects
 
-Use the Worb MCP server when the user asks which Prisma projects, milestones, or tasks they have, asks for the open task queue of a project, or asks for their standup.
+Use the Worb MCP server when the user asks about their Prisma projects, milestones, tasks, members, open task queue, or standup, or when they want to create, update, or delete a milestone or task.
 
 ## Available tools
 
@@ -88,23 +88,28 @@ This tool requires the `projects:write` OAuth scope. If the call fails because t
 
 ### create_task
 
-Creates a task in a milestone and assigns it to the authenticated user. The user must be an owner, admin, or member of the project. The tool also inserts that user into `task_assignees` and sets `assigned_user_id`.
+Creates a task for a project the user belongs to as owner, admin, or member. Viewers cannot create tasks.
 
 Arguments:
 
-- `project_id`: required.
 - `title`: required.
 - `description`: required. Use an empty string when there is no description.
-- `milestone_id`: required. It must belong to `project_id`.
+- `project_id`: required unless `parent_task_id` is set. When a parent is set and this is omitted, the project is copied from the parent.
+- `milestone_id`: required unless `parent_task_id` is set and the parent already has a milestone. It must belong to the same project. When omitted with a parent, it is copied from the parent.
+- `parent_task_id`: optional. Use it to create a subtask. Call this tool once per subtask, with the same parent, when the user asks for several subtasks of one task.
 - `status`: optional. One of `pending`, `in_progress`, `done`, or `blocked`. Defaults to `pending`.
+- `due_date`: optional date in `YYYY-MM-DD`.
+- `priority`: optional. One of `low`, `medium`, `high`, or `urgent`. Defaults to `medium`.
+- `assignee_user_ids`: optional user ids. Omit it to assign the authenticated user. Owners and admins may assign any project member. Members may only include themselves. The first id becomes the primary assignee.
+- `tag_names`: optional. Omit it to store no tags. Names are trimmed, limited to 100 characters, and deduplicated.
 
-Confirm the project, milestone, and title before calling this tool. Do not say the task was created unless the tool returns it.
+Confirm the project, milestone, title, and assignees before calling this tool. Do not say the task was created unless the tool returns it.
 
 This tool requires the `tasks:write` OAuth scope. If the call fails because that scope is missing, ask the user to reconnect Worb in their AI client so the permission is granted.
 
 ### update_task
 
-Updates an existing task. The user must be an owner, admin, or member of the task's project. At least one optional field is required.
+Updates an existing task. The user must be an owner, admin, or member of the task's project. At least one change is required.
 
 Arguments:
 
@@ -113,16 +118,64 @@ Arguments:
 - `status`: optional. One of `pending`, `in_progress`, `done`, or `blocked`.
 - `description`: optional. Use an empty string to clear it.
 - `milestone_id`: optional. It must belong to the task's project.
+- `due_date`: optional date in `YYYY-MM-DD`.
+- `priority`: optional. One of `low`, `medium`, `high`, or `urgent`.
+- `tag_names`: optional. When provided, it replaces the task tags. An empty array clears them. Omit it to leave tags unchanged.
+- `assignee_user_ids`: optional. Adds those users. It does not remove existing assignees. Owners and admins may add any project member. Members may only add themselves.
+- `remove_assignee_user_ids`: optional. Removes those users from `task_assignees`. Owners and admins may remove any assignee. Members may only remove themselves. If the same id is in both lists, it is removed. If the removed user is the primary assignee, the next remaining assignee becomes primary, or the primary assignee is cleared when nobody remains.
 
 Confirm the task and the new values before calling this tool. Do not say the task was updated unless the tool returns it.
 
 This tool requires the `tasks:write` OAuth scope.
 
+### delete_task
+
+Deletes a task. Only a project owner or admin can delete it. Members and viewers cannot.
+
+Arguments:
+
+- `task_id`: required.
+
+Deleting a parent task also deletes its subtasks. Confirm the task with the user before calling this tool. Do not say it was deleted unless the tool returns `deleted_count` and the deleted tasks.
+
+This tool requires the `tasks:write` OAuth scope.
+
+### list_project_members
+
+Lists members of one project. The caller must belong to that project.
+
+Arguments:
+
+- `project_id`: required.
+
+Owners and admins receive every member. Members and viewers receive only their own row. Each row includes `user_id`, `member_name`, `access_level`, and `organization_id`.
+
+Use this tool before assigning someone else, so `assignee_user_ids` contains real project members.
+
+This tool uses the `projects:read` OAuth scope.
+
+### list_project_tasks
+
+Lists tasks in one project.
+
+Arguments:
+
+- `project_id`: required.
+- `assignee_user_ids`: optional. Owners and admins use it to limit the list to those members. Omit it to list every task in the project. Members and viewers can only see their own tasks. If they pass another user's id, the tool rejects the call.
+- `status`: optional. One of `pending`, `in_progress`, `done`, or `blocked`.
+- `include_archived`: set to true to include archived tasks. Omit it to hide them.
+
+Each task includes its title, description, status, priority, due date, milestone, assignees, tags, and `archived_at`.
+
+This tool uses the `projects:read` OAuth scope.
+
 ## Rules
 
-- Use these tools instead of guessing the user's projects, milestones, tasks, open queues, or standup.
+- Use these tools instead of guessing the user's projects, milestones, tasks, members, open queues, or standup.
 - Never ask the user for their Worb password or access token.
-- Only list projects, milestones, tasks, and standup entries for the account authenticated through Worb OAuth.
-- Report only the projects, milestones, tasks, standup entries, codes, and statuses returned by the tools.
-- An empty list means the user has no matching projects, milestones, tasks, or standup entries.
+- Only list and change data for the account authenticated through Worb OAuth.
+- Report only the projects, milestones, tasks, members, standup entries, codes, and statuses returned by the tools.
+- An empty list means the user has no matching projects, milestones, tasks, members, or standup entries.
 - Do not use these tools to read or change another user's projects, milestones, tasks, or standup.
+- To assign someone other than the caller, call `list_project_members` first and pass only returned `user_id` values.
+- To create subtasks of an existing task, call `create_task` once per subtask with the same `parent_task_id`.

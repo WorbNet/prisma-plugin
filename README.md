@@ -15,8 +15,10 @@ trabaja con tus datos a través del servidor MCP de Worb.
 - Ver la cola de tareas abiertas de cada proyecto.
 - Leer tus entradas de standup de ayer y de hoy.
 - Crear hitos en los proyectos que administras.
-- Crear tareas asignadas a ti.
-- Actualizar tareas de los proyectos a los que perteneces.
+- Crear tareas y subtareas, con fecha, prioridad, etiquetas y responsables.
+- Actualizar tareas, responsables y etiquetas de los proyectos a los que perteneces.
+- Borrar tareas si eres owner o admin del proyecto.
+- Ver los miembros de un proyecto y las tareas de ese proyecto.
 
 ## Qué necesitas
 
@@ -157,8 +159,11 @@ Cuando la conexión funciona, las herramientas aparecen con el prefijo
 - `get_task_queue`: cola de tareas abiertas, agrupada por proyecto. Incluye las tareas cuyo estado no es `done` y que no tienen `archived_at`. Filtro opcional `project_id`.
 - `get_standup`: entradas de standup de ayer y de hoy (`America/Bogota`) en `standup_entries`.
 - `create_milestone`: crea un hito en un proyecto que la persona puede administrar. Requiere `project_id` y `title`. Opcionales `due_date` (`YYYY-MM-DD`) y `status` (`planned` por defecto, o `in_progress`, `done`, `blocked`). Requiere el alcance `projects:write`.
-- `create_task`: crea una tarea asignada a la persona autenticada. Requiere `project_id`, `title`, `description` y `milestone_id`. Opcional `status` (`pending` por defecto). También la agrega en `task_assignees`. Requiere el alcance `tasks:write`.
-- `update_task`: actualiza una tarea de un proyecto al que pertenece. Requiere `task_id`. Opcionales `title`, `status`, `description` y `milestone_id`. Requiere el alcance `tasks:write`.
+- `create_task`: crea una tarea. Requiere `title` y `description`. `project_id` y `milestone_id` son obligatorios, salvo que haya `parent_task_id`: en ese caso se copian de la tarea padre. Una llamada por subtarea. Opcionales `status` (`pending`), `priority` (`medium`), `due_date` (`YYYY-MM-DD`), `assignee_user_ids` y `tag_names`. Owner y admin pueden asignar a cualquier miembro; un member solo a sí mismo. Si omites responsables, queda asignada a quien la crea. Requiere el alcance `tasks:write`.
+- `update_task`: actualiza una tarea. Requiere `task_id` y al menos un cambio. Opcionales `title`, `status`, `description`, `milestone_id`, `due_date`, `priority`, `tag_names`, `assignee_user_ids` y `remove_assignee_user_ids`. `tag_names` reemplaza las etiquetas; un arreglo vacío las borra. Añadir responsables no quita a los que ya están. La misma persona en ambas listas queda eliminada. Owner y admin gestionan a cualquier miembro; un member solo a sí mismo. Requiere el alcance `tasks:write`.
+- `delete_task`: borra una tarea. Requiere `task_id`. Solo owner o admin. Borrar una tarea padre también borra sus subtareas. Requiere el alcance `tasks:write`.
+- `list_project_members`: miembros de un proyecto. Requiere `project_id`. Owner y admin ven a todos; member y viewer solo se ven a sí mismos. Alcance `projects:read`.
+- `list_project_tasks`: tareas de un proyecto. Requiere `project_id`. Owner y admin pueden listar todas o filtrar con `assignee_user_ids`. Member y viewer solo ven las suyas. Opcionales `status` e `include_archived`. Alcance `projects:read`.
 
 Las operaciones disponibles dependen de las herramientas que exponga el servidor MCP de Worb.
 
