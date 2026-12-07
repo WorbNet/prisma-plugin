@@ -26,7 +26,7 @@ This tool requires the `projects:read` OAuth scope. If the call fails because th
 
 ### list_my_milestones
 
-Lists milestones on projects where the authenticated user is a member.
+Lists milestones on projects where the authenticated user is a member. A milestone is included only when the user belongs to one of its companies.
 
 Optional arguments:
 
@@ -81,6 +81,7 @@ Arguments:
 - `title`: required.
 - `due_date`: optional date in `YYYY-MM-DD`.
 - `status`: optional. One of `planned`, `in_progress`, `done`, or `blocked`. Defaults to `planned`.
+- `organization_ids`: optional company ids already on the project. When the caller belongs to one company on the project, that company is stored and this can be omitted. When the caller belongs to two or more, omit it to leave the hito visible to every company on the project, or send the companies that should see the hito and its tasks. The list must include a company the caller belongs to.
 
 Confirm the project and title with the user before calling this tool. Do not say the milestone was created unless the tool returns it.
 
