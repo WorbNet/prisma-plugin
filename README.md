@@ -87,20 +87,20 @@ Los comandos de GitHub funcionan después de publicar este repositorio en `WorbN
 
 ```bash
 claude plugin marketplace add WorbNet/prisma-plugin
-claude plugin install worb@prisma-skills
+claude plugin install prisma@prisma-skills
 ```
 
 En un solo paso:
 
 ```bash
-claude plugin install worb --marketplace WorbNet/prisma-plugin
+claude plugin install prisma --marketplace WorbNet/prisma-plugin
 ```
 
 Para probar esta copia local antes de publicarla, desde la raíz del plugin:
 
 ```bash
 claude plugin marketplace add ./
-claude plugin install worb@prisma-skills
+claude plugin install prisma@prisma-skills
 ```
 
 Inicia sesión en una sesión con `/mcp`, o desde la terminal con `claude mcp login worb`.
@@ -108,7 +108,7 @@ Inicia sesión en una sesión con `/mcp`, o desde la terminal con `claude mcp lo
 Para desinstalar el plugin:
 
 ```bash
-claude plugin uninstall worb@prisma-skills
+claude plugin uninstall prisma@prisma-skills
 ```
 
 Si `claude plugin list` lo muestra en otro alcance, añade `--scope project` o `--scope local`.
