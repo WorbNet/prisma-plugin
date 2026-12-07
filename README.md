@@ -83,41 +83,33 @@ agent plugin marketplace remove <nombre>
 
 ## Claude Code
 
-Los comandos de GitHub funcionan después de publicar este repositorio en `WorbNet/prisma-plugin`.
+El plugin se llama `prisma` y el servidor MCP se llama `worb`. Las herramientas aparecen como `plugin:prisma:worb`, por ejemplo `plugin:prisma:worb - list_my_projects`.
 
 ```bash
 claude plugin marketplace add WorbNet/prisma-plugin
 claude plugin install prisma@prisma-skills
 ```
 
-En un solo paso:
+Dentro de una sesión ya abierta:
 
-```bash
-claude plugin install prisma --marketplace WorbNet/prisma-plugin
+```text
+/plugin marketplace add WorbNet/prisma-plugin
+/plugin install prisma@prisma-skills
+/reload-plugins
 ```
 
-Para probar esta copia local antes de publicarla, desde la raíz del plugin:
+Instalar no inicia sesión. En `/mcp`, elige el servidor `worb` y pulsa **Authenticate**. En el navegador la aplicación es `claude-code-worb`. Confirma `http://localhost:8080/callback` y pulsa **Autorizar**. Desde la terminal: `claude mcp login worb`.
 
-```bash
-claude plugin marketplace add ./
-claude plugin install prisma@prisma-skills
-```
+La primera vez que una herramienta corre, Claude Code pregunta si puede continuar. **Yes** la permite una vez. **Yes, and don't ask again** la permite en este proyecto sin volver a preguntar.
 
-Inicia sesión en una sesión con `/mcp`, o desde la terminal con `claude mcp login worb`.
-
-Para desinstalar el plugin:
+Para desinstalar:
 
 ```bash
 claude plugin uninstall prisma@prisma-skills
-```
-
-Si `claude plugin list` lo muestra en otro alcance, añade `--scope project` o `--scope local`.
-
-Para quitar también el marketplace:
-
-```bash
 claude plugin marketplace remove prisma-skills
 ```
+
+Si `claude plugin list` lo muestra en otro alcance, añade `--scope project` o `--scope local` al comando `uninstall`.
 
 ## Claude Desktop
 
@@ -144,7 +136,7 @@ Para quitarlo: **Configuración → Conectores**, elige **Prisma** y desconécta
 
 ## Herramientas
 
-En Antigravity las herramientas aparecen como `worb_prisma/list_my_projects`. En Cursor y Claude Code el servidor se llama `worb`. Puedes probar con “Muéstrame mis tareas abiertas de Worb”.
+En Antigravity las herramientas aparecen como `worb_prisma/list_my_projects`. En Claude Code aparecen como `plugin:prisma:worb - list_my_projects`. En Cursor y en `/mcp` de Claude Code el servidor se llama `worb`. Puedes probar con “Muéstrame mis tareas abiertas de Worb”.
 
 ## Operaciones
 
@@ -174,3 +166,12 @@ Las operaciones disponibles dependen de las herramientas que exponga el servidor
 ## Soporte
 
 Sitio: https://app.worb.net
+
+## Para desarrolladores
+
+Para probar esta copia local antes de publicarla, desde la raíz del plugin:
+
+```bash
+claude plugin marketplace add ./
+claude plugin install prisma@prisma-skills
+```
