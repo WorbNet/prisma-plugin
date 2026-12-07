@@ -1,11 +1,15 @@
-# WORB | Prisma Plugin 
+# Worb Plugin
 
-Usa tu cuenta de Worb desde Cursor, Claude Desktop o Google Antigravity.
+Usa tu cuenta de Worb desde Cursor, Claude Code, Claude Desktop o Google Antigravity. Las skills del agente se llaman Prisma y hablan con el servidor MCP de Worb.
 
 Cada persona entra con su propia cuenta. El plugin no guarda la contraseña.
 
+## Qué incluye
+
 - Conectarte con tu propia cuenta de Worb.
 - Iniciar sesión con OAuth.
+- Skills: `prisma-profile` y `prisma-projects`.
+- Servidor MCP `worb` en `https://app.worb.net/mcp`.
 - Leer tu perfil.
 - Actualizar los campos de perfil permitidos.
 - Ver los proyectos que creaste o a los que perteneces.
@@ -18,6 +22,8 @@ Cada persona entra con su propia cuenta. El plugin no guarda la contraseña.
 - Actualizar tareas, responsables y etiquetas de los proyectos a los que perteneces.
 - Borrar tareas si eres owner o admin del proyecto.
 - Ver los miembros de un proyecto y las tareas de ese proyecto.
+
+## Antigravity
 
 No está en el Marketplace. Se instala desde GitHub. Cierra Antigravity por completo antes de instalar.
 
@@ -38,7 +44,7 @@ irm https://antigravity.google/cli/install.ps1 | iex
 Si dice `agy: command not found`, abre una terminal nueva.
 
 ```bash
-agy plugin install https://github.com/WorbNet/worb-cursor-plugin
+agy plugin install https://github.com/WorbNet/prisma-plugin
 ```
 
 Abre Antigravity.
@@ -48,21 +54,74 @@ Abre Antigravity.
 3. En el navegador, confirma que la aplicación es `antigravity-worb` y pulsa **Autorizar**.
 4. Pega el código en **Paste code** y pulsa **Submit**.
 
-La cuenta queda en **CONNECTED**. En el primer chat, permite `worb_worb/list_my_projects`.
+La cuenta queda en **CONNECTED**. En el primer chat, permite `worb_prisma/list_my_projects`.
+
+Para desinstalar:
+
+```bash
+agy plugin uninstall worb
+```
 
 ## Cursor
 
 1. Abre **Customize**.
 2. Pulsa **+ Add** y elige **From GitHub Repository**.
-3. Pega `https://github.com/WorbNet/worb-cursor-plugin`.
+3. Pega `https://github.com/WorbNet/prisma-plugin`.
 4. Abre **Worb** y pulsa **Sign In**.
 5. En el navegador pulsa **Autorizar**.
 
-El servidor `worb` queda con las 10 herramientas. Ya puedes usarlo en el chat.
+El servidor `worb` queda con las herramientas MCP. Ya puedes usarlo en el chat.
+
+Para quitarlo: **Customize → Browse**, busca el marketplace de este repositorio, pulsa **…** y elige **Remove**.
+
+Desde la terminal, el nombre exacto sale de la lista:
+
+```bash
+agent plugin marketplace list
+agent plugin marketplace remove <nombre>
+```
+
+## Claude Code
+
+Los comandos de GitHub funcionan después de publicar este repositorio en `WorbNet/prisma-plugin`.
+
+```bash
+claude plugin marketplace add WorbNet/prisma-plugin
+claude plugin install worb@prisma-skills
+```
+
+En un solo paso:
+
+```bash
+claude plugin install worb --marketplace WorbNet/prisma-plugin
+```
+
+Para probar esta copia local antes de publicarla, desde la raíz del plugin:
+
+```bash
+claude plugin marketplace add ./
+claude plugin install worb@prisma-skills
+```
+
+Inicia sesión en una sesión con `/mcp`, o desde la terminal con `claude mcp login worb`.
+
+Para desinstalar el plugin:
+
+```bash
+claude plugin uninstall worb@prisma-skills
+```
+
+Si `claude plugin list` lo muestra en otro alcance, añade `--scope project` o `--scope local`.
+
+Para quitar también el marketplace:
+
+```bash
+claude plugin marketplace remove prisma-skills
+```
 
 ## Claude Desktop
 
-Claude no instala este repositorio. El conector se crea en la cuenta.
+Claude Desktop no instala este repositorio. El conector se crea en la cuenta.
 
 1. **Configuración → Conectores → Agregar conector personalizado**.
 2. Nombre: **Prisma**.
@@ -74,11 +133,18 @@ Claude no instala este repositorio. El conector se crea en la cuenta.
 
 Queda en la cuenta de Claude. En Team o Enterprise, un propietario puede agregarlo para la organización. Cada miembro entra con su cuenta de Worb.
 
+Para quitarlo: **Configuración → Conectores**, elige **Prisma** y desconéctalo o elimínalo.
+
+## Skills
+
+| Skill | Carpeta | Uso |
+| --- | --- | --- |
+| `prisma-profile` | `skills/prisma-profile` | Leer y actualizar el perfil autenticado. |
+| `prisma-projects` | `skills/prisma-projects` | Proyectos, hitos, tareas, miembros, cola, standup, y escrituras. |
+
 ## Herramientas
 
-Cuando la conexión funciona, las herramientas aparecen con el prefijo
-`worb_worb_`, por ejemplo `worb_worb_get_my_profile`. Puedes probar con
-“Muéstrame mis tareas abiertas de Worb”.
+En Antigravity las herramientas aparecen como `worb_prisma/list_my_projects`. En Cursor y Claude Code el servidor se llama `worb`. Puedes probar con “Muéstrame mis tareas abiertas de Worb”.
 
 ## Operaciones
 

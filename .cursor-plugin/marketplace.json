@@ -1,5 +1,5 @@
 {
-  "name": "worb-skills",
+  "name": "prisma-skills",
   "owner": {
     "name": "Worb",
     "email": "xavier.tintin@apexsentinels.com"
@@ -10,8 +10,8 @@
   },
   "plugins": [
     {
-      "name": "worb-profile",
-      "description": "Use Worb to read and update the authenticated user's own profile, and to list their projects, through the Worb MCP server.",
+      "name": "worb",
+      "description": "Use Worb to read and update your profile, list projects, milestones, tasks, members, and standup, and to create, update, or delete tasks and milestones through the Worb MCP server.",
       "source": "./",
       "skills": ["./skills/prisma-profile", "./skills/prisma-projects"]
     }

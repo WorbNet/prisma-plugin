@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "worb": {
+    "prisma": {
       "url": "https://app.worb.net/mcp",
       "oauth": {
         "clientId": "antigravity-worb"

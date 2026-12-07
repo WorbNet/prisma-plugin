@@ -1,0 +1,15 @@
+{
+  "name": "prisma-skills",
+  "description": "Official Worb plugin for Claude Code",
+  "owner": {
+    "name": "Worb",
+    "email": "xavier.tintin@apexsentinels.com"
+  },
+  "plugins": [
+    {
+      "name": "worb",
+      "source": "./",
+      "description": "Access your Worb account to view and update your profile, list projects and milestones, check your standup, and manage tasks."
+    }
+  ]
+}
