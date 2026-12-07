@@ -2,7 +2,11 @@
   "mcpServers": {
     "worb": {
       "type": "http",
-      "url": "https://app.worb.net/mcp"
+      "url": "https://app.worb.net/mcp",
+      "oauth": {
+        "clientId": "claude-code-worb",
+        "callbackPort": 8080
+      }
     }
   }
 }
