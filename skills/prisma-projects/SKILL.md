@@ -31,7 +31,7 @@ Lists milestones on projects where the authenticated user is a member. A milesto
 Optional arguments:
 
 - `project_id`: limit the list to one project the user belongs to.
-- `status`: `planned`, `in_progress`, `done`, or `blocked`. Omit it to return every status.
+- `status`: `planned`, `in_progress`, `done`, `blocked`, or `archived`. Omit it to return every status except `archived`. Pass `archived` to list hitos that were archived.
 
 Each milestone includes its title, status, due date, completion time, sort order, and the project code and name.
 
@@ -45,7 +45,7 @@ Optional arguments:
 
 - `project_id`: limit the list to one project the user belongs to.
 - `status`: `pending`, `in_progress`, `done`, or `blocked`. Omit it to return every status.
-- `include_archived`: set to true to include tasks archived with a completed milestone. Omit it to hide archived tasks.
+- `include_archived`: set to true to include tasks archived with a completed milestone. Omit it to hide archived tasks. Tasks on a hito whose status is `archived` stay hidden either way.
 
 Each task includes its title, description, status, priority, due date, tags, project code and name, and milestone title.
 
@@ -80,7 +80,7 @@ Arguments:
 - `project_id`: required.
 - `title`: required.
 - `due_date`: optional date in `YYYY-MM-DD`.
-- `status`: optional. One of `planned`, `in_progress`, `done`, or `blocked`. Defaults to `planned`.
+- `status`: optional. One of `planned`, `in_progress`, `done`, `blocked`, or `archived`. Defaults to `planned`. `archived` stamps every task on that hito as archived.
 - `organization_ids`: optional company ids already on the project. When the caller belongs to one company on the project, that company is stored and this can be omitted. When the caller belongs to two or more, omit it to leave the hito visible to every company on the project, or send the companies that should see the hito and its tasks. The list must include a company the caller belongs to.
 
 Confirm the project and title with the user before calling this tool. Do not say the milestone was created unless the tool returns it.
@@ -164,7 +164,7 @@ Arguments:
 - `project_id`: required.
 - `assignee_user_ids`: optional. Owners and admins use it to limit the list to those members. Omit it to list every task in the project. Members and viewers can only see their own tasks. If they pass another user's id, the tool rejects the call.
 - `status`: optional. One of `pending`, `in_progress`, `done`, or `blocked`.
-- `include_archived`: set to true to include archived tasks. Omit it to hide them.
+- `include_archived`: set to true to include archived tasks. Omit it to hide them. Tasks on a hito whose status is `archived` stay hidden either way.
 
 Each task includes its title, description, status, priority, due date, milestone, assignees, tags, and `archived_at`.
 
