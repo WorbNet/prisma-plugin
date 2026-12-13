@@ -13,10 +13,14 @@ Cada persona entra con su propia cuenta. El plugin no guarda la contraseña.
 - Ver las tareas que tienes asignadas.
 - Ver la cola de tareas abiertas de cada proyecto.
 - Leer tus entradas de standup de ayer y de hoy.
+- Ver los eventos de calendario de tus tareas.
 - Crear hitos en los proyectos que administras.
 - Crear tareas y subtareas, con fecha, prioridad, etiquetas y responsables.
 - Actualizar tareas, responsables y etiquetas de los proyectos a los que perteneces.
 - Borrar tareas si eres owner o admin del proyecto.
+- Agendar un evento de Google Calendar en una tarea, con invitados del proyecto.
+- Cambiar la fecha, el horario, el lugar, la videollamada o los invitados de un evento ya agendado.
+- Quitar el evento de Google Calendar de una tarea, sin borrar la tarea.
 - Ver los miembros de un proyecto y las tareas de ese proyecto.
 
 No está en el Marketplace. Se instala desde GitHub. Cierra Antigravity por completo antes de instalar.
@@ -58,7 +62,7 @@ La cuenta queda en **CONNECTED**. En el primer chat, permite `worb_worb/list_my_
 4. Abre **Worb** y pulsa **Sign In**.
 5. En el navegador pulsa **Autorizar**.
 
-El servidor `worb` queda con las 10 herramientas. Ya puedes usarlo en el chat.
+El servidor `worb` queda conectado. Ya puedes usarlo en el chat.
 
 ## Claude Desktop
 
@@ -89,10 +93,14 @@ Cuando la conexión funciona, las herramientas aparecen con el prefijo
 - `list_my_tasks`: lista las tareas asignadas a esa persona. Filtros opcionales `project_id`, `status` (`pending`, `in_progress`, `done`, `blocked`) e `include_archived`.
 - `get_task_queue`: cola de tareas abiertas, agrupada por proyecto. Incluye las tareas cuyo estado no es `done` y que no tienen `archived_at`. Filtro opcional `project_id`.
 - `get_standup`: entradas de standup de ayer y de hoy (`America/Bogota`) en `standup_entries`.
+- `get_my_events`: eventos de calendario en tareas asignadas a la persona. Opcionales `project_id`, `from_date`, `to_date` e `include_archived`. Un evento de todo el día no tiene hora de inicio ni de fin. Alcance `projects:read`.
 - `create_milestone`: crea un hito en un proyecto que la persona puede administrar. Requiere `project_id` y `title`. Opcionales `due_date` (`YYYY-MM-DD`) y `status` (`planned` por defecto, o `in_progress`, `done`, `blocked`). Requiere el alcance `projects:write`.
 - `create_task`: crea una tarea. Requiere `title` y `description`. `project_id` y `milestone_id` son obligatorios, salvo que haya `parent_task_id`: en ese caso se copian de la tarea padre. Una llamada por subtarea. Opcionales `status` (`pending`), `priority` (`medium`), `due_date` (`YYYY-MM-DD`) y `assignee_user_ids`. El agente elige `tag_names` según el título y la descripción, sin preguntar. Reutiliza etiquetas que ya usa el proyecto o las de defecto: `bug`, `mejora`, `urgente`, `documentación`. Owner y admin pueden asignar a cualquier miembro; un member solo a sí mismo. Si omites responsables, queda asignada a quien la crea. Requiere el alcance `tasks:write`.
 - `update_task`: actualiza una tarea. Requiere `task_id` y al menos un cambio. Opcionales `title`, `status`, `description`, `milestone_id`, `due_date`, `priority`, `tag_names`, `assignee_user_ids` y `remove_assignee_user_ids`. No envíes `tag_names` salvo que pidan cambiar etiquetas; entonces el agente elige el conjunto. `tag_names` reemplaza las etiquetas y un arreglo vacío las borra. Añadir responsables no quita a los que ya están. La misma persona en ambas listas queda eliminada. Owner y admin gestionan a cualquier miembro; un member solo a sí mismo. Requiere el alcance `tasks:write`.
 - `delete_task`: borra una tarea. Requiere `task_id`. Solo owner o admin. Borrar una tarea padre también borra sus subtareas. Requiere el alcance `tasks:write`.
+- `create_event`: agenda un evento de Google Calendar en una tarea. Requiere `task_id` y `date` (`YYYY-MM-DD`). `start_time` y `end_time` (`HH:MM`) son obligatorios, salvo `all_day: true`. `location` y `meet_url` son opcionales. `guest_names` busca cada nombre entre los miembros del proyecto e invita el correo de su perfil. La cuenta tiene que tener Google Calendar conectado. Requiere el alcance `tasks:write`.
+- `update_event`: actualiza el evento ya agendado en una tarea. Requiere `task_id` y al menos un cambio. Los campos que se omiten se conservan. `guest_names` reemplaza a los invitados; un arreglo vacío los quita. Una cadena vacía en `location` o `meet_url` borra ese dato. Requiere el alcance `tasks:write`.
+- `delete_event`: quita el evento de Google Calendar de una tarea y limpia `google_event_id`, horarios, lugar y videollamada. La tarea se conserva. Requiere `task_id` y el alcance `tasks:write`.
 - `list_project_members`: miembros de un proyecto. Requiere `project_id`. Owner y admin ven a todos; member y viewer solo se ven a sí mismos. Alcance `projects:read`.
 - `list_project_tasks`: tareas de un proyecto. Requiere `project_id`. Owner y admin pueden listar todas o filtrar con `assignee_user_ids`. Member y viewer solo ven las suyas. Opcionales `status` e `include_archived`. Alcance `projects:read`.
 
