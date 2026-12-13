@@ -1,11 +1,11 @@
 ---
 name: prisma-projects
-description: Use Prisma (backed by the Worb MCP server) to list the authenticated user's projects, milestones, tasks, members, open task queues, and standup, and to create, update, or delete tasks and milestones.
+description: Use Prisma (backed by the Worb MCP server) to list the authenticated user's projects, milestones, tasks, events, members, open task queues, and standup, and to create, update, or delete tasks, milestones, and calendar events.
 ---
 
 # Prisma Projects
 
-Use the Worb MCP server when the user asks about their Prisma projects, milestones, tasks, members, open task queue, or standup, or when they want to create, update, or delete a milestone or task.
+Use the Worb MCP server when the user asks about their Prisma projects, milestones, tasks, events, members, open task queue, or standup, or when they want to create, update, or delete a milestone, task, or event.
 
 ## Available tools
 
@@ -68,6 +68,20 @@ This tool uses the same `projects:read` OAuth scope as `list_my_projects`.
 Reads the authenticated user's rows in `standup_entries` whose `entry_date` is yesterday or today in `America/Bogota`. Each entry includes the note and the current task title, status, priority, and project.
 
 Both days are always returned. An empty `entries` list means the user has no standup tasks for that day.
+
+This tool uses the same `projects:read` OAuth scope as `list_my_projects`.
+
+### get_my_events
+
+Lists calendar events on tasks assigned to the authenticated user. A task counts when `assigned_user_id` is the user or the user is in `task_assignees`, and the task has a Google Calendar event. The user must belong to the project.
+
+Optional arguments:
+
+- `project_id`: limit the list to one project the user belongs to.
+- `from_date` and `to_date`: inclusive `YYYY-MM-DD` bounds on the event date.
+- `include_archived`: set to true to include events on archived tasks. Omit it to hide them.
+
+Each event includes the task title and status, project code and name, date, whether it is all day, start and end times, location, and video-call URL. An empty list means the user has no matching events.
 
 This tool uses the same `projects:read` OAuth scope as `list_my_projects`.
 
@@ -138,6 +152,56 @@ Arguments:
 - `task_id`: required.
 
 Deleting a parent task also deletes its subtasks. Confirm the task with the user before calling this tool. Do not say it was deleted unless the tool returns `deleted_count` and the deleted tasks.
+
+This tool requires the `tasks:write` OAuth scope.
+
+### create_event
+
+Schedules a Google Calendar event on an existing task. The event is created on the authenticated user's connected Google Calendar, and the task stores `google_event_id`, `gcal_start_time`, `gcal_end_time`, `gcal_location`, and `gcal_meet_url`. The user must be an owner, admin, or member of the task's project. If the task already has an event, do not call this tool again.
+
+Arguments:
+
+- `task_id`: required.
+- `date`: required, `YYYY-MM-DD`.
+- `all_day`: optional. Set it to true for an all-day event. Start and end times are then omitted and stored empty.
+- `start_time` and `end_time`: required unless `all_day` is true. Use `HH:MM`. If the end time is earlier than the start time, the event ends the next day.
+- `time_zone`: optional. Defaults to `America/Bogota`.
+- `location`: optional place. Omit it when the user does not give one.
+- `meet_url`: optional video-call URL. Omit it when the user does not give one.
+- `guest_names`: optional names of people to invite. Pass the names the user said. The tool searches those names among the project members and invites the email on each member's profile. Do not ask the user for email addresses. If a name matches more than one member, ask which person they mean and call the tool again with the full name.
+
+Confirm the task, date, and whether it is all day before calling this tool. Do not say the event was created unless the tool returns `google_event_id`. If Google Calendar is not connected, tell the user to connect it in Worb.
+
+This tool requires the `tasks:write` OAuth scope.
+
+### update_event
+
+Updates the Google Calendar event already stored on a task. The user must be an owner, admin, or member of the project. If the task has no event, use `create_event` instead.
+
+Arguments:
+
+- `task_id`: required.
+- `date`: optional `YYYY-MM-DD`. Omit it to keep the current date.
+- `all_day`: optional. Set it to true to make the event all day and clear the times. Set it to false only together with `start_time` and `end_time` when the event is currently all day.
+- `start_time` and `end_time`: optional `HH:MM`. Omit both to keep the current times. Send both when changing the schedule of a timed event.
+- `time_zone`: optional. Defaults to `America/Bogota`.
+- `location`: optional. Omit it to keep the current place. Send an empty string to clear it.
+- `meet_url`: optional. Omit it to keep the current video-call URL. Send an empty string to clear it.
+- `guest_names`: optional. When provided, it replaces the guests. Names are resolved among the project members and invited with the profile email. An empty array removes the guests. Omit it to leave the guests unchanged. Do not ask the user for email addresses.
+
+At least one change is required. Confirm the task and the new values before calling this tool. Do not say the event was updated unless the tool returns it.
+
+This tool requires the `tasks:write` OAuth scope.
+
+### delete_event
+
+Deletes the Google Calendar event scheduled on a task and clears `google_event_id`, `gcal_start_time`, `gcal_end_time`, `gcal_location`, and `gcal_meet_url`. The task remains. The user must be an owner, admin, or member of the project.
+
+Arguments:
+
+- `task_id`: required.
+
+Confirm the task before calling this tool. Do not say the event was deleted unless the tool returns `deleted_event_id`. If Google Calendar is not connected, tell the user to connect it in Worb.
 
 This tool requires the `tasks:write` OAuth scope.
 
