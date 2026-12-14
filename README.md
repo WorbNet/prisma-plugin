@@ -148,7 +148,7 @@ En Antigravity las herramientas aparecen como `worb_prisma/list_my_projects`. En
 - `update_my_profile`: actualiza los campos permitidos de ese perfil.
 - `list_my_projects`: lista los proyectos que creó o a los que pertenece. Filtro opcional `status`: `active`, `paused`, `completed` o `cancelled`.
 - `list_my_milestones`: lista los hitos de esos proyectos. Filtros opcionales `project_id` y `status` (`planned`, `in_progress`, `done`, `blocked`, `archived`). Si no se envía `status`, los hitos archivados no salen.
-- `list_my_tasks`: lista las tareas asignadas a esa persona. Filtros opcionales `project_id`, `status` (`pending`, `in_progress`, `done`, `blocked`) e `include_archived`.
+- `list_my_tasks`: lista las tareas asignadas a esa persona. Filtros opcionales `project_id` y `status` (`pending`, `in_progress`, `done`, `blocked`). Las tareas con `archived_at` no salen.
 - `get_task_queue`: cola de tareas abiertas, agrupada por proyecto. Incluye las tareas cuyo estado no es `done` y que no tienen `archived_at`. Filtro opcional `project_id`.
 - `get_standup`: entradas de standup de ayer y de hoy (`America/Bogota`) en `standup_entries`.
 - `create_milestone`: crea un hito en un proyecto que la persona puede administrar. Requiere `project_id` y `title`. Opcionales `due_date` (`YYYY-MM-DD`), `status` (`planned` por defecto, o `in_progress`, `done`, `blocked`, `archived`) y `organization_ids`. Si la persona pertenece a una sola empresa del proyecto, esa empresa queda guardada. Si pertenece a dos o más y no envía `organization_ids`, el hito queda visible para todas las empresas del proyecto. Requiere el alcance `projects:write`.
@@ -159,7 +159,7 @@ En Antigravity las herramientas aparecen como `worb_prisma/list_my_projects`. En
 - `update_event`: actualiza el evento ya agendado en una tarea. Requiere `task_id` y al menos un cambio. Los campos que se omiten se conservan. `guest_names` reemplaza a los invitados; un arreglo vacío los quita. Una cadena vacía en `location` o `meet_url` borra ese dato. Requiere el alcance `tasks:write`.
 - `delete_event`: quita el evento de Google Calendar de una tarea y limpia `google_event_id`, horarios, lugar y videollamada. La tarea se conserva. Requiere `task_id` y el alcance `tasks:write`.
 - `list_project_members`: miembros de un proyecto. Requiere `project_id`. Owner y admin ven a todos; member y viewer solo se ven a sí mismos. Alcance `projects:read`.
-- `list_project_tasks`: tareas de un proyecto. Requiere `project_id`. Owner y admin pueden listar todas o filtrar con `assignee_user_ids`. Member y viewer solo ven las suyas. Opcionales `status` e `include_archived`. Alcance `projects:read`.
+- `list_project_tasks`: tareas de un proyecto. Requiere `project_id`. Owner y admin pueden listar todas o filtrar con `assignee_user_ids`. Member y viewer solo ven las suyas. Opcional `status`. Las tareas con `archived_at` no salen. Alcance `projects:read`.
 
 Las operaciones disponibles dependen de las herramientas que exponga el servidor MCP de Worb.
 
