@@ -39,13 +39,12 @@ This tool uses the same `projects:read` OAuth scope as `list_my_projects`.
 
 ### list_my_tasks
 
-Lists tasks assigned to the authenticated user on projects where they are a member. A task counts when `assigned_user_id` is the user or the user is in `task_assignees`.
+Lists tasks assigned to the authenticated user on projects where they are a member. A task counts when `assigned_user_id` is the user or the user is in `task_assignees`. Tasks with `archived_at` set are never returned.
 
 Optional arguments:
 
 - `project_id`: limit the list to one project the user belongs to.
 - `status`: `pending`, `in_progress`, `done`, or `blocked`. Omit it to return every status.
-- `include_archived`: set to true to include tasks archived with a completed milestone. Omit it to hide archived tasks. Tasks on a hito whose status is `archived` stay hidden either way.
 
 Each task includes its title, description, status, priority, due date, tags, project code and name, and milestone title.
 
@@ -73,13 +72,12 @@ This tool uses the same `projects:read` OAuth scope as `list_my_projects`.
 
 ### get_my_events
 
-Lists calendar events on tasks assigned to the authenticated user. A task counts when `assigned_user_id` is the user or the user is in `task_assignees`, and the task has a Google Calendar event. The user must belong to the project.
+Lists calendar events on tasks assigned to the authenticated user. A task counts when `assigned_user_id` is the user or the user is in `task_assignees`, and the task has a Google Calendar event. The user must belong to the project. Events on tasks with `archived_at` set are never returned.
 
 Optional arguments:
 
 - `project_id`: limit the list to one project the user belongs to.
 - `from_date` and `to_date`: inclusive `YYYY-MM-DD` bounds on the event date.
-- `include_archived`: set to true to include events on archived tasks. Omit it to hide them.
 
 Each event includes the task title and status, project code and name, date, whether it is all day, start and end times, location, and video-call URL. An empty list means the user has no matching events.
 
@@ -221,14 +219,13 @@ This tool uses the `projects:read` OAuth scope.
 
 ### list_project_tasks
 
-Lists tasks in one project.
+Lists tasks in one project. Tasks with `archived_at` set are never returned.
 
 Arguments:
 
 - `project_id`: required.
 - `assignee_user_ids`: optional. Owners and admins use it to limit the list to those members. Omit it to list every task in the project. Members and viewers can only see their own tasks. If they pass another user's id, the tool rejects the call.
 - `status`: optional. One of `pending`, `in_progress`, `done`, or `blocked`.
-- `include_archived`: set to true to include archived tasks. Omit it to hide them. Tasks on a hito whose status is `archived` stay hidden either way.
 
 Each task includes its title, description, status, priority, due date, milestone, assignees, tags, and `archived_at`.
 
