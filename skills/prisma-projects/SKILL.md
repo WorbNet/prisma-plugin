@@ -50,6 +50,20 @@ Each task includes its title, description, status, priority, due date, tags, pro
 
 This tool uses the same `projects:read` OAuth scope as `list_my_projects`.
 
+### list_my_work_board
+
+Returns the authenticated user's due-date work board (the same query as Prisma Standup). A task is included when it is assigned to the user, not archived, and either open inside the week horizon (through the next Monday, or two Mondays if `horizon_weeks` is 2), pinned on `standup_entries` for that Bogotá day, or completed that day.
+
+Optional arguments:
+
+- `for_date`: `YYYY-MM-DD`. Defaults to today in `America/Bogota`.
+- `horizon_weeks`: `1` (default) or `2`.
+- `mode`: `board` (default) or `picker` (open tasks due after the horizon, not yet pinned).
+
+Each row includes title, status, priority, due date, completed_at, project name, milestone title, assignees, `pinned`, and `worked_user_ids` for that day. Use this for the visual queue. Do not use it to write; keep `create_task` and `update_task`.
+
+This tool uses the same `projects:read` OAuth scope as `list_my_projects`.
+
 ### get_task_queue
 
 Returns the open task queue grouped by project. A task is open when its status is not `done` and `archived_at` is empty. The queue includes every open task on projects where the authenticated user is a member, not only tasks assigned to them.
