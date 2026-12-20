@@ -186,6 +186,13 @@ Las operaciones disponibles dependen de las herramientas que exponga el servidor
 - Los permisos los aplica el servidor de Worb.
 - No guardes credenciales privadas en este repositorio.
 
+## Privacidad
+
+El plugin no guarda tu contraseña. Después de autorizar, el servidor MCP en `https://app.worb.net/mcp` envía al cliente de IA (Claude, Cursor o Antigravity) el perfil y los datos de proyecto, tarea, standup, miembros y calendario cubiertos por los alcances OAuth. Las herramientas de calendario envían el evento a Google cuando esa cuenta está conectada. En un proyecto reservado, Worb descifra el título y la descripción de las tareas antes de devolverlos al cliente.
+
+- Política de privacidad: https://www.worb.net/privacy-policy
+- Términos de servicio: https://www.worb.net/termsofservice
+
 ## Soporte
 
 Sitio: https://app.worb.net
