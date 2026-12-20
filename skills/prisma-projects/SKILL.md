@@ -1,11 +1,11 @@
 ---
 name: prisma-projects
-description: Use Prisma (backed by the Worb MCP server) to list the authenticated user's projects, milestones, tasks, events, members, open task queues, and standup, and to create, update, or delete tasks, milestones, and calendar events.
+description: Use Prisma (backed by the Worb MCP server) to show the authenticated user's tasks on an interactive task board, list their projects, milestones, tasks, events, members, open task queues, and standup, and create, update, or delete tasks, milestones, and calendar events.
 ---
 
 # Prisma Projects
 
-Use the Worb MCP server when the user asks about their Prisma projects, milestones, tasks, events, members, open task queue, or standup, or when they want to create, update, or delete a milestone, task, or event.
+Use the Worb MCP server when the user asks about their Prisma projects, milestones, tasks, events, members, open task queue, or standup, or when they want to create, update, or delete a milestone, task, or event. When they want to see their tasks, open the task board.
 
 ## Available tools
 
@@ -50,6 +50,24 @@ Each task includes its title, description, status, priority, due date, tags, pro
 
 This tool uses the same `projects:read` OAuth scope as `list_my_projects`.
 
+### open_task_board
+
+Shows the authenticated user's tasks as an interactive card: overdue, today, this week (the next 7 days) and undated, plus tasks done today. The grouping is the same as Prisma Standup, so a task pinned on today's standup appears under today. Tasks on milestones the user's company cannot see are left out. The user can open a task to see its description and the milestone's timeline, mark it done, change its due date, priority, or assignees, and dictate a new task. The card writes through `update_task` and `create_task` and follows changes made by these tools within a few seconds, so after you change a task the card shows it without being reopened.
+
+Optional argument:
+
+- `project_id`: preselect one project the user belongs to.
+
+Call this tool when the user wants to see their tasks or queue ("muéstrame mis tareas", "¿qué tengo hoy?"). Clients without card support receive the same list as text, with task ids.
+
+While the card is open, it tells you which project is selected and which task is open. When the user says "esta tarea" or "marca esta como hecha", use that task's id.
+
+If the card asks you to take a task by dictation (its microphone is not available), ask the user what the task is, propose the project, title, due date, and priority, wait for confirmation, then call `create_task` in that project's default milestone.
+
+`get_board_snapshot` and `get_milestone_timeline` are internal tools used by the card. Do not call them; use `open_task_board`, `list_my_work_board`, or `list_project_tasks` instead.
+
+This tool uses the same `projects:read` OAuth scope as `list_my_projects`. The card's edits need `tasks:write`; without it the card is read-only.
+
 ### list_my_work_board
 
 Returns the authenticated user's due-date work board (the same query as Prisma Standup). A task is included when it is assigned to the user, not archived, and either open inside the week horizon (through the next Monday, or two Mondays if `horizon_weeks` is 2), pinned on `standup_entries` for that Bogotá day, or completed that day.
@@ -60,7 +78,7 @@ Optional arguments:
 - `horizon_weeks`: `1` (default) or `2`.
 - `mode`: `board` (default) or `picker` (open tasks due after the horizon, not yet pinned).
 
-Each row includes title, status, priority, due date, completed_at, project name, milestone title, assignees, `pinned`, and `worked_user_ids` for that day. Use this for the visual queue. Do not use it to write; keep `create_task` and `update_task`.
+Each row includes title, status, priority, due date, completed_at, project name, milestone title, assignees, `pinned`, and `worked_user_ids` for that day. This tool returns data only. To show the user their tasks as a card, call `open_task_board` instead. Do not use it to write; keep `create_task` and `update_task`.
 
 This tool uses the same `projects:read` OAuth scope as `list_my_projects`.
 
@@ -145,13 +163,13 @@ Arguments:
 - `status`: optional. One of `pending`, `in_progress`, `done`, or `blocked`.
 - `description`: optional. Use an empty string to clear it.
 - `milestone_id`: optional. It must belong to the task's project.
-- `due_date`: optional date in `YYYY-MM-DD`.
+- `due_date`: optional date in `YYYY-MM-DD`. Send `null` to remove the due date. Omit it to keep the current date.
 - `priority`: optional. One of `low`, `medium`, `high`, or `urgent`.
 - `tag_names`: omit it unless the user asks to change tags. When they do, choose the new set yourself from tags already used on the project, or from `bug`, `mejora`, `urgente`, and `documentación`. Do not ask which tags to apply. Providing the array replaces the current tags. An empty array clears them.
 - `assignee_user_ids`: optional. Adds those users. It does not remove existing assignees. Owners and admins may add any project member. Members may only add themselves.
 - `remove_assignee_user_ids`: optional. Removes those users from `task_assignees`. Owners and admins may remove any assignee. Members may only remove themselves. If the same id is in both lists, it is removed. If the removed user is the primary assignee, the next remaining assignee becomes primary, or the primary assignee is cleared when nobody remains.
 
-Confirm the task and the new values before calling this tool. Do not say the task was updated unless the tool returns it.
+Confirm the task and the new values before calling this tool. Do not say the task was updated unless the tool returns it. The returned task includes `completed_at`, set when the status is `done` and cleared when it is reopened.
 
 This tool requires the `tasks:write` OAuth scope.
 
@@ -248,6 +266,7 @@ This tool uses the `projects:read` OAuth scope.
 ## Rules
 
 - Use these tools instead of guessing the user's projects, milestones, tasks, members, open queues, or standup.
+- To show the user their tasks, call `open_task_board`. Use `list_my_work_board` when you need the rows as data.
 - Never ask the user for their Worb password or access token.
 - Only list and change data for the account authenticated through Worb OAuth.
 - Report only the projects, milestones, tasks, members, standup entries, codes, and statuses returned by the tools.

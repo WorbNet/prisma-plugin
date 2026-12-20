@@ -1,7 +1,7 @@
 {
   "name": "worb",
   "displayName": "Worb",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Access your WORB account to perform tasks such as managing tasks, editing data, viewing your profile, and listing your projects.",
   "author": {
     "name": "Worb",
