@@ -15,12 +15,13 @@ Cada persona entra con su propia cuenta. El plugin no guarda la contraseña.
 - Ver los proyectos que creaste o a los que perteneces.
 - Ver los hitos de esos proyectos.
 - Ver las tareas que tienes asignadas.
+- Ver tus tareas en una tarjeta interactiva dentro de Claude: vencidas, hoy, esta semana y sin fecha, con el detalle de cada tarea, la línea de tiempo del hito y alta por voz.
 - Ver la cola de tareas abiertas de cada proyecto.
 - Leer tus entradas de standup de ayer y de hoy.
 - Ver los eventos de calendario de tus tareas.
 - Crear hitos en los proyectos que administras.
 - Crear tareas y subtareas, con fecha, prioridad, etiquetas y responsables.
-- Actualizar tareas, responsables y etiquetas de los proyectos a los que perteneces.
+- Actualizar tareas, responsables y etiquetas de los proyectos a los que perteneces, o quitarles la fecha.
 - Borrar tareas si eres owner o admin del proyecto.
 - Agendar un evento de Google Calendar en una tarea, con invitados del proyecto.
 - Cambiar la fecha, el horario, el lugar, la videollamada o los invitados de un evento ya agendado.
@@ -131,12 +132,25 @@ Queda en la cuenta de Claude. En Team o Enterprise, un propietario puede agregar
 
 Para quitarlo: **Configuración → Conectores**, elige **Prisma** y desconéctalo o elimínalo.
 
+## Tarjeta de tareas
+
+En Claude web, Desktop y móvil, pide “Muéstrame mis tareas”. Claude abre una tarjeta con tus tareas de los próximos 7 días, agrupadas como en Standup: vencidas, hoy, esta semana y sin fecha, más las hechas hoy.
+
+- Marca una tarea como hecha con su casilla. Como en Standup, queda anotada en el standup de hoy.
+- Cambia la fecha, la prioridad o los responsables desde la misma fila. **Quitar fecha** deja la tarea sin fecha.
+- Abre una tarea para ver su descripción y la línea de tiempo de su hito.
+- Elige un proyecto en el menú de arriba.
+- Pulsa el micrófono y dicta una tarea. Revisa el borrador y pulsa **Crear tarea**. Si el micrófono no está disponible, Claude te pide la tarea en el chat y la crea cuando la confirmes.
+- Si Claude cambia una tarea mientras la tarjeta está abierta, la tarjeta se actualiza sola en unos segundos. Con una tarea abierta puedes decir “marca esta como hecha”, también en modo voz.
+
+Los owner y admin pueden asignar a cualquier miembro; un member solo a sí mismo. Sin el alcance `tasks:write` la tarjeta es de solo lectura. En los clientes que no muestran tarjetas llega la misma lista como texto.
+
 ## Skills
 
 | Skill | Carpeta | Uso |
 | --- | --- | --- |
 | `prisma-profile` | `skills/prisma-profile` | Leer y actualizar el perfil autenticado. |
-| `prisma-projects` | `skills/prisma-projects` | Proyectos, hitos, tareas, miembros, cola, standup, y escrituras. |
+| `prisma-projects` | `skills/prisma-projects` | Tarjeta de tareas, proyectos, hitos, tareas, miembros, cola, standup, y escrituras. |
 
 ## Herramientas
 
@@ -149,11 +163,13 @@ En Antigravity las herramientas aparecen como `worb_prisma/list_my_projects`. En
 - `list_my_projects`: lista los proyectos que creó o a los que pertenece. Filtro opcional `status`: `active`, `paused`, `completed` o `cancelled`.
 - `list_my_milestones`: lista los hitos de esos proyectos. Filtros opcionales `project_id` y `status` (`planned`, `in_progress`, `done`, `blocked`, `archived`). Si no se envía `status`, los hitos archivados no salen.
 - `list_my_tasks`: lista las tareas asignadas a esa persona. Filtros opcionales `project_id` y `status` (`pending`, `in_progress`, `done`, `blocked`). Las tareas con `archived_at` no salen.
+- `open_task_board`: muestra la tarjeta de tareas (ver [Tarjeta de tareas](#tarjeta-de-tareas)). Tareas asignadas vencidas, de hoy, de los próximos 7 días y sin fecha, más las fijadas en el standup de hoy y las hechas hoy (`America/Bogota`). No incluye tareas de hitos que tu empresa no ve. Opcional `project_id` para abrirla en un proyecto. Sin soporte de tarjetas devuelve la lista como texto. Alcance `projects:read`; las ediciones desde la tarjeta usan `update_task` y `create_task` y requieren `tasks:write`. La tarjeta usa además `get_board_snapshot` y `get_milestone_timeline`, que son internas y el agente no las llama.
+- `list_my_work_board`: datos de la cola de Standup (para verla como tarjeta, `open_task_board`). Tareas asignadas en el horizonte de 1 o 2 semanas (lunes), pines de `standup_entries` del día, y hechas ese día en `America/Bogota`. Opcionales `for_date` (`YYYY-MM-DD`), `horizon_weeks` (`1` por defecto o `2`) y `mode` (`board` o `picker`). `create_task` y `update_task` siguen escribiendo. Alcance `projects:read`.
 - `get_task_queue`: cola de tareas abiertas, agrupada por proyecto. Incluye las tareas cuyo estado no es `done` y que no tienen `archived_at`. Filtro opcional `project_id`.
 - `get_standup`: entradas de standup de ayer y de hoy (`America/Bogota`) en `standup_entries`.
 - `create_milestone`: crea un hito en un proyecto que la persona puede administrar. Requiere `project_id` y `title`. Opcionales `due_date` (`YYYY-MM-DD`), `status` (`planned` por defecto, o `in_progress`, `done`, `blocked`, `archived`) y `organization_ids`. Si la persona pertenece a una sola empresa del proyecto, esa empresa queda guardada. Si pertenece a dos o más y no envía `organization_ids`, el hito queda visible para todas las empresas del proyecto. Requiere el alcance `projects:write`.
 - `create_task`: crea una tarea. Requiere `title` y `description`. `project_id` y `milestone_id` son obligatorios, salvo que haya `parent_task_id`: en ese caso se copian de la tarea padre. Una llamada por subtarea. Opcionales `status` (`pending`), `priority` (`medium`), `due_date` (`YYYY-MM-DD`) y `assignee_user_ids`. El agente elige `tag_names` según el título y la descripción, sin preguntar. Reutiliza etiquetas que ya usa el proyecto o las de defecto: `bug`, `mejora`, `urgente`, `documentación`. Owner y admin pueden asignar a cualquier miembro; un member solo a sí mismo. Si omites responsables, queda asignada a quien la crea. Requiere el alcance `tasks:write`.
-- `update_task`: actualiza una tarea. Requiere `task_id` y al menos un cambio. Opcionales `title`, `status`, `description`, `milestone_id`, `due_date`, `priority`, `tag_names`, `assignee_user_ids` y `remove_assignee_user_ids`. No envíes `tag_names` salvo que pidan cambiar etiquetas; entonces el agente elige el conjunto. `tag_names` reemplaza las etiquetas y un arreglo vacío las borra. Añadir responsables no quita a los que ya están. La misma persona en ambas listas queda eliminada. Owner y admin gestionan a cualquier miembro; un member solo a sí mismo. Requiere el alcance `tasks:write`.
+- `update_task`: actualiza una tarea. Requiere `task_id` y al menos un cambio. Opcionales `title`, `status`, `description`, `milestone_id`, `due_date`, `priority`, `tag_names`, `assignee_user_ids` y `remove_assignee_user_ids`. `due_date: null` quita la fecha. Devuelve la tarea con `completed_at`. No envíes `tag_names` salvo que pidan cambiar etiquetas; entonces el agente elige el conjunto. `tag_names` reemplaza las etiquetas y un arreglo vacío las borra. Añadir responsables no quita a los que ya están. La misma persona en ambas listas queda eliminada. Owner y admin gestionan a cualquier miembro; un member solo a sí mismo. Requiere el alcance `tasks:write`.
 - `delete_task`: borra una tarea. Requiere `task_id`. Solo owner o admin. Borrar una tarea padre también borra sus subtareas. Requiere el alcance `tasks:write`.
 - `create_event`: agenda un evento de Google Calendar en una tarea. Requiere `task_id` y `date` (`YYYY-MM-DD`). `start_time` y `end_time` (`HH:MM`) son obligatorios, salvo `all_day: true`. `location` y `meet_url` son opcionales. `guest_names` busca cada nombre entre los miembros del proyecto e invita el correo de su perfil. La cuenta tiene que tener Google Calendar conectado. Requiere el alcance `tasks:write`.
 - `update_event`: actualiza el evento ya agendado en una tarea. Requiere `task_id` y al menos un cambio. Los campos que se omiten se conservan. `guest_names` reemplaza a los invitados; un arreglo vacío los quita. Una cadena vacía en `location` o `meet_url` borra ese dato. Requiere el alcance `tasks:write`.
