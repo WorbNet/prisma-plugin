@@ -297,9 +297,51 @@ Arguments:
 
 - `task_id`: required.
 
-Deleting a parent task also deletes its subtasks. Confirm the task with the user before calling this tool. Do not say it was deleted unless the tool returns `deleted_count` and the deleted tasks.
+Deleting a parent task also deletes its subtasks, and it cannot be undone. When the user wants a task out of the way because it will not be done or no longer matters, offer `archive_task` instead. Confirm the task with the user before calling this tool. Do not say it was deleted unless the tool returns `deleted_count` and the deleted tasks.
 
 This tool requires the `tasks:write` OAuth scope.
+
+### archive_task
+
+Archives a task: it leaves every list, board, standup queue, and reminder, but it is not deleted, and its history stays. Its subtasks that are not archived yet are archived with it. It stays archived whatever happens to its status or its milestone, until someone restores it.
+
+Who can archive: owners, admins, and members of the project, and owners or admins of a partner company who are members of the project. Viewers cannot, not even on a task assigned to them.
+
+Arguments:
+
+- `task_id`: required.
+
+It returns `archived`, the archived tasks (the one asked for first, then its subtasks), each with `id`, `code`, `title`, and `parent_task_id`, and their `count`. If the task is already archived, the call fails with "The task is already archived."
+
+Confirm the task with the user before calling this tool. Do not say it was archived unless the tool returns it.
+
+This tool requires the `tasks:write` OAuth scope.
+
+### unarchive_task
+
+Restores an archived task, with the subtasks that were archived with it. A subtask archived on its own stays archived. Who can restore: the same people who can archive.
+
+Arguments:
+
+- `task_id`: required.
+
+It returns `restored`, the restored tasks, and their `count`. It fails, and says why, when the task is not archived, when its milestone is archived (restore the milestone and its tasks come back), or when its parent task is archived (restore the parent first).
+
+This tool requires the `tasks:write` OAuth scope.
+
+### list_archived_tasks
+
+Lists the archived tasks of a project, newest first.
+
+Arguments:
+
+- `project_id`: required.
+- `include_milestone_archives`: optional, `false` by default. Tasks archived together with their milestone are left out unless this is `true`; they come back with the milestone.
+- `limit`: optional, 1 to 500, `100` by default.
+
+Owners and admins see every archived task of the project. Members and viewers see the ones assigned to them or that they archived. Each task has `id`, `code`, `title`, `status`, `due_date`, `parent_task_id`, `milestone_id`, `archived_at`, `archived_by_name` (`null` when it was archived with its milestone), and `archived_with_milestone`. `has_more: true` means there are more than `limit`.
+
+This tool requires the `projects:read` OAuth scope.
 
 ### create_event
 
@@ -437,5 +479,6 @@ Each linked task has `visible`, `task_id`, `code`, `project`, `title`, `status`,
 - Before calling `propagate_task`, list the target projects with their milestone and version and ask the user to confirm.
 - When a task has `links.at_risk`, mention which dependency puts it at risk and why (blocked, overdue, or due later). Report only the links the tools return.
 - When a returned task has `due_date_inherited: true`, say its date comes from the milestone. Send `due_date` only when the user gives one.
+- To get a task out of the way without losing it, use `archive_task`. Use `delete_task` only when the user asks to delete, and say that deleting cannot be undone. Archived tasks are not in the other list tools: use `list_archived_tasks` to find them.
 - Send `size` only when the user gives an estimate or asks you to set one. Report `actual_days` as returned; do not compute days from other fields.
 - On every `create_task` call, decide `tag_names` from the task content. Reuse tags already on the project, or `bug`, `mejora`, `urgente`, and `documentación`. Do not ask the user to pick tags.

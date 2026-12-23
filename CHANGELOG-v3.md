@@ -37,3 +37,9 @@ Cambios de la rama `v3.0`, por fase. El servidor MCP vive en `WorbNet/supabase` 
 
 - A · `skills/prisma-projects/SKILL.md`: sin herramientas nuevas. `create_task`, `update_task` y `list_project_tasks` traen `due_date_inherited`. Sección nueva "Due dates inherited from the milestone": cuándo hereda una tarea, que la fecha sigue al hito mientras es heredada y que una fecha puesta a mano la reemplaza. Regla nueva: Claude dice que la fecha es del hito y no copia la fecha del hito a mano.
 - A · `README.md`: una línea en "Qué incluye".
+- B · `skills/prisma-projects/SKILL.md`: herramientas nuevas `archive_task`, `unarchive_task` y `list_archived_tasks`, con argumentos, quién puede usarlas y scope. `delete_task` dice que borrar no se deshace y que se ofrezca archivar. Regla nueva: para quitar una tarea del medio sin perderla, archivarla; borrar solo si el usuario lo pide.
+- B · `README.md`: una línea en "Qué incluye" y las tres herramientas en la lista.
+- Sin cambio de versión del plugin: lo decide Xavier al publicar.
+
+- Revisión de la Fase 7 · `SKILL.md`: una tarea archivada tampoco hereda; al reabrirla o recuperarla toma la fecha de hoy del hito; `due_date_inherited: true` con `due_date: null` quiere decir que sigue a un hito sin fecha.
+
