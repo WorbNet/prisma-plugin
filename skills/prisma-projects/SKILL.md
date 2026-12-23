@@ -1,6 +1,6 @@
 ---
 name: prisma-projects
-description: Use Prisma (backed by the Worb MCP server) to show the authenticated user's tasks on an interactive task board, list their projects, milestones, tasks, events, members, open task queues, and standup, and create, update, or delete tasks, milestones, and calendar events.
+description: Use Prisma (backed by the Worb MCP server) to show the authenticated user's tasks on an interactive task board, list their projects, milestones, tasks, events, members, open task queues, standup, task history and decision log, and create, update, or delete tasks, milestones, and calendar events, record decisions, and record why a task moved.
 ---
 
 # Prisma Projects
@@ -101,6 +101,65 @@ Reads the authenticated user's rows in `standup_entries` whose `entry_date` is y
 Both days are always returned. An empty `entries` list means the user has no standup tasks for that day.
 
 This tool uses the same `projects:read` OAuth scope as `list_my_projects`.
+
+### get_task_history
+
+Reads the full change history of one task the user can see, with no day limit, newest first. Use it to answer "why is this late?", "when did this start?" or "who moved it?".
+
+Arguments:
+
+- `task_id`: required.
+- `limit`: optional, 1 to 100. Defaults to 50.
+- `cursor`: optional. Pass the returned `next_cursor` to read older changes.
+
+Each entry has its `id` (the `activity_id` for `set_change_reason`), the exact time, who made the change, the field, and the old and new values. Due date and status changes also include the reason when someone recorded it: a reason label, a note, the task that jumped ahead, and the linked decision. The `summary` gives when work started (first move to in progress), days in progress, and how many times and by how many days the due date was postponed.
+
+This tool uses the `projects:read` OAuth scope.
+
+### list_decisions
+
+Reads the decision log of the user's projects. Each decision has its date, who decided (a person, a client or a committee), what was decided, the projects or milestones it moves, and how many task changes are linked to it.
+
+Optional arguments:
+
+- `project_id`: limit the log to one project.
+- `milestone_id`: limit it to one milestone. Decisions for the whole project are included.
+- `from` and `to`: inclusive `YYYY-MM-DD` bounds on the decision date.
+- `limit`: 1 to 100. Defaults to 30.
+
+This tool uses the `projects:read` OAuth scope.
+
+### log_decision
+
+Records a decision in the decision log. Only project owners, project admins, partner admins and workspace admins who belong to the project can record one. Members and viewers cannot.
+
+Arguments:
+
+- `summary`: required. What was decided. It is stored encrypted.
+- `decided_by_name` or `decided_by_user_id`: at least one is required. Use `decided_by_name` for a client, a committee or someone outside Prisma, and `decided_by_user_id` for a project member from `list_project_members`. If the user did not say who decided, ask.
+- `decided_on`: optional `YYYY-MM-DD`. Defaults to today in `America/Bogota`. It cannot be later than tomorrow.
+- `targets`: required, 1 to 20 items of `{ project_id, milestone_id }`. Leave `milestone_id` out when the decision moves the whole project. Every target must be in the same organization.
+- `activity_ids`: optional ids from `get_task_history` for the changes the decision caused. Linking them also requires the `tasks:write` OAuth scope.
+
+Confirm the summary, who decided, the date and the targets before calling this tool. Do not say the decision was recorded unless the tool returns it.
+
+This tool requires the `projects:write` OAuth scope.
+
+### set_change_reason
+
+Records why a due date or status change happened, after the fact. Get `activity_id` from `get_task_history`.
+
+Arguments:
+
+- `activity_id`: required.
+- `reason_code`: optional. One of `client_scope`, `priority`, `dependency`, `estimate`, `blocked`, `capacity`, or `other`.
+- `note`: optional short note. It is stored encrypted.
+- `bumped_by_task_id`: optional. The task that jumped ahead.
+- `decision_id`: optional, from `list_decisions` or `log_decision`. The decision must move this task's project or milestone.
+
+At least one is required. Arguments you leave out keep their current value. Send `null` to clear one. Project owners and admins can explain any change. Members can explain only the changes they made or changes on tasks assigned to them. Viewers cannot.
+
+This tool requires the `tasks:write` OAuth scope.
 
 ### get_my_events
 
@@ -274,4 +333,6 @@ This tool uses the `projects:read` OAuth scope.
 - Do not use these tools to read or change another user's projects, milestones, tasks, or standup.
 - To assign someone other than the caller, call `list_project_members` first and pass only returned `user_id` values.
 - To create subtasks of an existing task, call `create_task` once per subtask with the same `parent_task_id`.
+- After you move a task's due date later with `update_task`, you may ask the user why it moved and record the answer with `set_change_reason`. The question is optional; if the user skips it, record nothing.
+- Report only the reasons and decisions returned by `get_task_history` and `list_decisions`. Do not guess why a task moved.
 - On every `create_task` call, decide `tag_names` from the task content. Reuse tags already on the project, or `bug`, `mejora`, `urgente`, and `documentación`. Do not ask the user to pick tags.
