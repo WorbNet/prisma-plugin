@@ -46,7 +46,7 @@ Optional arguments:
 - `project_id`: limit the list to one project the user belongs to.
 - `status`: `pending`, `in_progress`, `done`, or `blocked`. Omit it to return every status.
 
-Each task includes its title, description, status, priority, due date, tags, project code and name, and milestone title.
+Each task includes its title, description, status, priority, due date, tags, project code and name, and milestone title. It also includes the quality fields described under "Task codes and QA review" below: `code`, `review_state`, `blocked_reason`, and `done_when`.
 
 This tool uses the same `projects:read` OAuth scope as `list_my_projects`.
 
@@ -185,6 +185,10 @@ Arguments:
 - `due_date`: optional date in `YYYY-MM-DD`.
 - `status`: optional. One of `planned`, `in_progress`, `done`, `blocked`, or `archived`. Defaults to `planned`. `archived` stamps every task on that hito as archived.
 - `organization_ids`: optional company ids already on the project. When the caller belongs to one company on the project, that company is stored and this can be omitted. When the caller belongs to two or more, omit it to leave the hito visible to every company on the project, or send the companies that should see the hito and its tasks. The list must include a company the caller belongs to.
+- `kind`: optional type of work. `dev` (software: its tasks go through QA review when done), `ops` (operations, deployments, training), or `admin` (contracts, invoicing). Omit it when the user does not say.
+- `client_organization_id`: optional. The client the milestone is for. It must be one of the project's client companies; any other id is rejected.
+
+The returned milestone includes `kind`, `client_organization_id`, and `client_name`.
 
 Confirm the project and title with the user before calling this tool. Do not say the milestone was created unless the tool returns it.
 
@@ -206,6 +210,10 @@ Arguments:
 - `priority`: optional. One of `low`, `medium`, `high`, or `urgent`. Defaults to `medium`.
 - `assignee_user_ids`: optional user ids. Omit it to assign the authenticated user. Owners and admins may assign any project member. Members may only include themselves. The first id becomes the primary assignee.
 - `tag_names`: choose these yourself from the title and description. Do not ask the user which tags to use, and do not omit them. Prefer tags already returned on that project's tasks. If none fit, use the project defaults: `bug`, `mejora`, `urgente`, and `documentación`. Send at least one. Add a new short name only when none of those describe the task. Names are trimmed, limited to 100 characters, and deduplicated.
+- `blocked_reason`: optional. What or whom the task is waiting for, up to 1000 characters. Only with `status` `blocked`; otherwise the call is rejected.
+- `done_when`: optional acceptance criteria, up to 20 items of `{ "text": "...", "done": false }` (text up to 300 characters). Use it when the user says how they will know the task is done.
+
+The returned task includes its `code` (for example `AM-021`) when the project has a code prefix, plus `review_state`, `blocked_reason`, and `done_when`.
 
 Confirm the project, milestone, title, and assignees before calling this tool. Choose the tags without a separate confirmation. Do not say the task was created unless the tool returns it.
 
@@ -227,8 +235,13 @@ Arguments:
 - `tag_names`: omit it unless the user asks to change tags. When they do, choose the new set yourself from tags already used on the project, or from `bug`, `mejora`, `urgente`, and `documentación`. Do not ask which tags to apply. Providing the array replaces the current tags. An empty array clears them.
 - `assignee_user_ids`: optional. Adds those users. It does not remove existing assignees. Owners and admins may add any project member. Members may only add themselves.
 - `remove_assignee_user_ids`: optional. Removes those users from `task_assignees`. Owners and admins may remove any assignee. Members may only remove themselves. If the same id is in both lists, it is removed. If the removed user is the primary assignee, the next remaining assignee becomes primary, or the primary assignee is cleared when nobody remains.
+- `review_state`: optional. QA review of a done top-level task in a `dev` milestone: `in_review`, `propagating` (approved; the change goes to other projects), or `closed` (approved; nothing to propagate). Anyone who can edit the task may send it to `in_review` when it has no review yet. Only those who govern the project (owners and admins, and organization admins who are members) approve it or reopen the review. To send a task back, set `status` to `in_progress` instead; that clears the review.
+- `blocked_reason`: optional. What or whom the task is waiting for, up to 1000 characters. Only when the task is blocked or you also send `status` `blocked`. Send `null` to clear it. It is cleared automatically when the task stops being blocked.
+- `done_when`: optional. Replaces the acceptance criteria (up to 20 items of `{ "text": "...", "done": true }`). Send the whole list with the items marked; `null` or `[]` clears it.
 
-Confirm the task and the new values before calling this tool. Do not say the task was updated unless the tool returns it. The returned task includes `completed_at`, set when the status is `done` and cleared when it is reopened.
+Confirm the task and the new values before calling this tool. Do not say the task was updated unless the tool returns it. The returned task includes `completed_at`, set when the status is `done` and cleared when it is reopened, and the quality fields `code`, `review_state`, `blocked_reason`, and `done_when`.
+
+When the other changes are saved but the review state is not (for example, a member tries to approve), the tool says so: report both parts to the user.
 
 This tool requires the `tasks:write` OAuth scope.
 
@@ -318,9 +331,16 @@ Arguments:
 - `assignee_user_ids`: optional. Owners and admins use it to limit the list to those members. Omit it to list every task in the project. Members and viewers can only see their own tasks. If they pass another user's id, the tool rejects the call.
 - `status`: optional. One of `pending`, `in_progress`, `done`, or `blocked`.
 
-Each task includes its title, description, status, priority, due date, milestone, assignees, tags, and `archived_at`.
+Each task includes its title, description, status, priority, due date, milestone, assignees, tags, and `archived_at`, plus `code`, `review_state`, `blocked_reason`, and `done_when` (see "Task codes and QA review").
 
 This tool uses the `projects:read` OAuth scope.
+
+## Task codes and QA review
+
+- `code`: a short id per project, like `AM-021`, for tasks created after codes were turned on. Older tasks and projects without a prefix return `null`. Use the code when you mention a task to the user.
+- `review_state`: `null`, `in_review`, `propagating`, or `closed`. Only done top-level tasks in `dev` milestones have one; a task marked done there goes to `in_review` on its own.
+- `blocked_reason`: what a blocked task is waiting for, or `null`.
+- `done_when`: the acceptance criteria as `[{ "text", "done" }]`, or `null`.
 
 ## Rules
 
@@ -335,4 +355,6 @@ This tool uses the `projects:read` OAuth scope.
 - To create subtasks of an existing task, call `create_task` once per subtask with the same `parent_task_id`.
 - After you move a task's due date later with `update_task`, you may ask the user why it moved and record the answer with `set_change_reason`. The question is optional; if the user skips it, record nothing.
 - Report only the reasons and decisions returned by `get_task_history` and `list_decisions`. Do not guess why a task moved.
+- When you set a task to `blocked`, ask what it is waiting for and send it as `blocked_reason`. The question is optional; if the user skips it, send only the status.
+- Before approving a review (`review_state` `propagating` or `closed`), show the user the `done_when` items that are not done and ask them to confirm.
 - On every `create_task` call, decide `tag_names` from the task content. Reuse tags already on the project, or `bug`, `mejora`, `urgente`, and `documentación`. Do not ask the user to pick tags.
