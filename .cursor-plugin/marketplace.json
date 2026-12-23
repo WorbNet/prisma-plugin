@@ -13,7 +13,7 @@
       "name": "worb",
       "description": "Use Worb to read and update your profile, list projects, milestones, tasks, members, and standup, and to create, update, or delete tasks and milestones through the Worb MCP server.",
       "source": "./",
-      "skills": ["./skills/prisma-profile", "./skills/prisma-projects"]
+      "skills": ["./skills/prisma-profile", "./skills/prisma-projects", "./skills/prisma-invoices"]
     }
   ]
 }

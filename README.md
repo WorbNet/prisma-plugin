@@ -8,7 +8,7 @@ Cada persona entra con su propia cuenta. El plugin no guarda la contraseña.
 
 - Conectarte con tu propia cuenta de Worb.
 - Iniciar sesión con OAuth.
-- Skills: `prisma-profile` y `prisma-projects`.
+- Skills: `prisma-profile`, `prisma-projects` y `prisma-invoices`.
 - Servidor MCP `worb` en `https://app.worb.net/mcp`.
 - Leer tu perfil.
 - Actualizar los campos de perfil permitidos.
@@ -33,6 +33,8 @@ Cada persona entra con su propia cuenta. El plugin no guarda la contraseña.
 - Actualizar tareas, responsables y etiquetas de los proyectos a los que perteneces, o quitarles la fecha.
 - Archivar una tarea que no se va a hacer, con sus subtareas, sin borrarla; verla en las archivadas del proyecto y recuperarla. Pueden owner, admin y member del proyecto.
 - Borrar tareas si eres owner o admin del proyecto.
+- Ver ingresos, gastos y ganancia de tus proyectos, por moneda, cliente y mes, con lo que falta cobrar y pagar, si eres owner o admin del proyecto.
+- Registrar el pago de un cliente o un gasto del proyecto. Pásale a Claude una factura (PDF o foto): la lee, te muestra lo que va a registrar y lo guarda solo cuando confirmas, con el archivo adjunto si lo tiene completo.
 - Agendar un evento de Google Calendar en una tarea, con invitados del proyecto.
 - Cambiar la fecha, el horario, el lugar, la videollamada o los invitados de un evento ya agendado.
 - Quitar el evento de Google Calendar de una tarea, sin borrar la tarea.
@@ -161,6 +163,7 @@ Los owner y admin pueden asignar a cualquier miembro; un member solo a sí mismo
 | --- | --- | --- |
 | `prisma-profile` | `skills/prisma-profile` | Leer y actualizar el perfil autenticado. |
 | `prisma-projects` | `skills/prisma-projects` | Tarjeta de tareas, proyectos, hitos, tareas, miembros, cola, standup, y escrituras. |
+| `prisma-invoices` | `skills/prisma-invoices` | De factura a gasto del proyecto, pagos de clientes e ingresos, gastos y ganancia. |
 
 ## Herramientas
 
@@ -184,6 +187,9 @@ En Antigravity las herramientas aparecen como `worb_prisma/list_my_projects`. En
 - `archive_task`: archiva una tarea y sus subtareas. Salen de listas, tableros, standup y recordatorios, sin borrarse. Requiere `task_id`. Owner, admin y member; viewer no. Requiere el alcance `tasks:write`.
 - `unarchive_task`: recupera una tarea archivada, con las subtareas que se archivaron con ella. Si su hito está archivado, se recupera el hito. Requiere `task_id` y el alcance `tasks:write`.
 - `list_archived_tasks`: tareas archivadas de un proyecto, la más reciente primero, con quién y cuándo. Requiere `project_id`. Opcionales `include_milestone_archives` (las archivadas con su hito) y `limit` (hasta 500). Owner y admin ven todas; member y viewer, las suyas. Alcance `projects:read`.
+- `get_project_financials`: ingresos, gastos y ganancia de un proyecto (o de todos donde eres owner o admin, sin `project_id`), por moneda, cliente y mes, con lo pendiente por cobrar y pagar. Las monedas nunca se suman. Opcionales `project_id`, `client_organization_id`, `from` y `to` (`YYYY-MM-DD`). Con `project_id` lista también los clientes del proyecto. Solo owner y admin del proyecto. Alcance `projects:read`.
+- `create_income`: registra un pago de un cliente al proyecto. Requiere `project_id`, `client_organization_id` y `amount`. Opcionales `currency` (`USD`), `date` (hoy en Bogotá), `status` (`collected` o `pending`), `milestone_id`, `invoice_number`, `description` y `allow_duplicate`. Solo owner y admin del proyecto. Alcance `projects:write`.
+- `create_expense`: registra un gasto del proyecto. Requiere `project_id`, `vendor_name` y `amount`. Opcionales `currency`, `date`, `status` (`paid` o `pending`), `category`, `milestone_id`, `client_organization_id` (por defecto el cliente del hito), `invoice_number`, `description`, `from_invoice` (sale como "Factura · Claude" en Prisma), `attachment` (PDF o imagen hasta 5 MB en base64) y `allow_duplicate`. El mismo número de factura del mismo proveedor se rechaza salvo que confirmes que es otro pago. Solo owner y admin del proyecto. Alcance `projects:write`.
 - `create_event`: agenda un evento de Google Calendar en una tarea. Requiere `task_id` y `date` (`YYYY-MM-DD`). `start_time` y `end_time` (`HH:MM`) son obligatorios, salvo `all_day: true`. `location` y `meet_url` son opcionales. `guest_names` busca cada nombre entre los miembros del proyecto e invita el correo de su perfil. La cuenta tiene que tener Google Calendar conectado. Requiere el alcance `tasks:write`.
 - `update_event`: actualiza el evento ya agendado en una tarea. Requiere `task_id` y al menos un cambio. Los campos que se omiten se conservan. `guest_names` reemplaza a los invitados; un arreglo vacío los quita. Una cadena vacía en `location` o `meet_url` borra ese dato. Requiere el alcance `tasks:write`.
 - `delete_event`: quita el evento de Google Calendar de una tarea y limpia `google_event_id`, horarios, lugar y videollamada. La tarea se conserva. Requiere `task_id` y el alcance `tasks:write`.
