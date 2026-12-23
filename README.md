@@ -18,6 +18,9 @@ Cada persona entra con su propia cuenta. El plugin no guarda la contraseña.
 - Ver tus tareas en una tarjeta interactiva dentro de Claude: vencidas, hoy, esta semana y sin fecha, con el detalle de cada tarea, la línea de tiempo del hito y alta por voz.
 - Ver la cola de tareas abiertas de cada proyecto.
 - Leer tus entradas de standup de ayer y de hoy.
+- Ver el historial completo de una tarea: quién cambió qué y a qué hora, desde cuándo está en curso, cuántas veces se pospuso y por qué.
+- Ver y registrar decisiones (qué se decidió, quién, cuándo y qué proyectos o hitos mueve), si eres owner o admin del proyecto.
+- Anotar por qué se movió una fecha o un estado: una razón, una nota, la tarea que se adelantó o la decisión que lo causó.
 - Ver los eventos de calendario de tus tareas.
 - Crear hitos en los proyectos que administras.
 - Crear tareas y subtareas, con fecha, prioridad, etiquetas y responsables.
