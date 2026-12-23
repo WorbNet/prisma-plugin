@@ -32,3 +32,8 @@ Cambios de la rama `v3.0`, por fase. El servidor MCP vive en `WorbNet/supabase` 
 - `README.md`: modo reunión en "Qué incluye".
 - Corrección de la validación (NOTAS S20): quién registra decisiones. El texto del modo reunión y el de `log_decision` decían que los members y viewers no pueden. La regla real es "quien gobierna el proyecto", y eso incluye a un member o viewer que es admin de la organización o de una empresa socia. Además, cuando la tarjeta dice que un member solo se asigna a sí mismo, Claude no asigna a otra persona.
 - Sin Granola. Sin cambio de versión del plugin: lo decide Xavier al publicar.
+
+## Fase 7 · fecha heredada del hito (A) y archivar (B) (`v3.0-a-fecha-hito`, `v3.0-b-archivar`)
+
+- A · `skills/prisma-projects/SKILL.md`: sin herramientas nuevas. `create_task`, `update_task` y `list_project_tasks` traen `due_date_inherited`. Sección nueva "Due dates inherited from the milestone": cuándo hereda una tarea, que la fecha sigue al hito mientras es heredada y que una fecha puesta a mano la reemplaza. Regla nueva: Claude dice que la fecha es del hito y no copia la fecha del hito a mano.
+- A · `README.md`: una línea en "Qué incluye".

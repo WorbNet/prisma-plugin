@@ -229,7 +229,7 @@ Arguments:
 - `milestone_id`: required unless `parent_task_id` is set and the parent already has a milestone. It must belong to the same project. When omitted with a parent, it is copied from the parent.
 - `parent_task_id`: optional. Use it to create a subtask. Call this tool once per subtask, with the same parent, when the user asks for several subtasks of one task.
 - `status`: optional. One of `pending`, `in_progress`, `done`, or `blocked`. Defaults to `pending`.
-- `due_date`: optional date in `YYYY-MM-DD`.
+- `due_date`: optional date in `YYYY-MM-DD`. Without it, the task takes its milestone's due date when the milestone has one (see "Due dates inherited from the milestone").
 - `priority`: optional. One of `low`, `medium`, `high`, or `urgent`. Defaults to `medium`.
 - `assignee_user_ids`: optional user ids. Omit it to assign the authenticated user. Owners and admins may assign any project member. Members may only include themselves. The first id becomes the primary assignee.
 - `tag_names`: choose these yourself from the title and description. Do not ask the user which tags to use, and do not omit them. Prefer tags already returned on that project's tasks. If none fit, use the project defaults: `bug`, `mejora`, `urgente`, and `documentación`. Send at least one. Add a new short name only when none of those describe the task. Names are trimmed, limited to 100 characters, and deduplicated.
@@ -238,7 +238,7 @@ Arguments:
 - `depends_on`: optional ids of the tasks this one waits for, up to 20, from any project of the same organization that the user can see. Use the `id` returned by the list tools, not the code.
 - `size`: optional estimate: `small` (up to 2 days of work), `medium` (up to 5), or `large` (up to 2 weeks). Send it when the user says how big the task is; do not invent one. Anything bigger than 2 weeks should be split into several tasks.
 
-The returned task includes its `code` (for example `AM-021`) when the project has a code prefix, plus `review_state`, `blocked_reason`, and `done_when`, and `links` when it has dependencies (see "Links: depends on and propagation"). If the task is created but its dependencies are not, the response has a `warning`: tell the user.
+The returned task includes its `due_date` and `due_date_inherited`, its `code` (for example `AM-021`) when the project has a code prefix, plus `review_state`, `blocked_reason`, and `done_when`, and `links` when it has dependencies (see "Links: depends on and propagation"). If the task is created but its dependencies are not, the response has a `warning`: tell the user.
 
 Confirm the project, milestone, title, and assignees before calling this tool. Choose the tags without a separate confirmation. Do not say the task was created unless the tool returns it.
 
@@ -375,7 +375,7 @@ Arguments:
 - `assignee_user_ids`: optional. Owners and admins use it to limit the list to those members. Omit it to list every task in the project. Members and viewers can only see their own tasks. If they pass another user's id, the tool rejects the call.
 - `status`: optional. One of `pending`, `in_progress`, `done`, or `blocked`.
 
-Each task includes its title, description, status, priority, due date, milestone, assignees, tags, and `archived_at`, plus `code`, `review_state`, `blocked_reason`, and `done_when` (see "Task codes and QA review"), `size` and `actual_days` (see "Task size: estimate against actual"), and `links` when it has dependencies or propagations.
+Each task includes its title, description, status, priority, due date and `due_date_inherited`, milestone, assignees, tags, and `archived_at`, plus `code`, `review_state`, `blocked_reason`, and `done_when` (see "Task codes and QA review"), `size` and `actual_days` (see "Task size: estimate against actual"), and `links` when it has dependencies or propagations.
 
 This tool uses the `projects:read` OAuth scope.
 
@@ -385,6 +385,18 @@ This tool uses the `projects:read` OAuth scope.
 - `review_state`: `null`, `in_review`, `propagating`, or `closed`. Only done top-level tasks in `dev` milestones have one; a task marked done there goes to `in_review` on its own.
 - `blocked_reason`: what a blocked task is waiting for, or `null`.
 - `done_when`: the acceptance criteria as `[{ "text", "done" }]`, or `null`.
+
+## Due dates inherited from the milestone
+
+When a task in a milestone gets an assignee and has no due date, it takes the milestone's due date, if the milestone has one. This happens in the database, the same from the web app and from these tools: on `create_task` (the task is always assigned, to the caller when `assignee_user_ids` is omitted) and on `update_task` with new `assignee_user_ids`.
+
+- `due_date_inherited: true` means the date comes from the milestone. While it does, the date moves when the milestone's date moves, or when the task moves to another milestone.
+- A due date the user sets replaces it, and the flag turns `false`. Sending `due_date: null` clears it.
+- Done tasks, archived tasks, tasks that already have a date, and tasks in a milestone without a date are not changed.
+- A done or archived task keeps its date while the milestone moves. When it is reopened or restored, an inherited date takes the milestone's current date.
+- `due_date_inherited: true` with `due_date: null` means the task follows a milestone that has no date right now. Say it has no date yet and will take the milestone's.
+
+When you report a task with `due_date_inherited: true`, say the date is the milestone's. Do not set a due date only to copy the milestone's.
 
 ## Task size: estimate against actual
 
@@ -424,5 +436,6 @@ Each linked task has `visible`, `task_id`, `code`, `project`, `title`, `status`,
 - Before approving a review (`review_state` `propagating` or `closed`), show the user the `done_when` items that are not done and ask them to confirm.
 - Before calling `propagate_task`, list the target projects with their milestone and version and ask the user to confirm.
 - When a task has `links.at_risk`, mention which dependency puts it at risk and why (blocked, overdue, or due later). Report only the links the tools return.
+- When a returned task has `due_date_inherited: true`, say its date comes from the milestone. Send `due_date` only when the user gives one.
 - Send `size` only when the user gives an estimate or asks you to set one. Report `actual_days` as returned; do not compute days from other fields.
 - On every `create_task` call, decide `tag_names` from the task content. Reuse tags already on the project, or `bug`, `mejora`, `urgente`, and `documentación`. Do not ask the user to pick tags.
