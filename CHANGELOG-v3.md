@@ -13,3 +13,9 @@ Cambios de la rama `v3.0`, por fase. El servidor MCP vive en `WorbNet/supabase` 
 - `skills/prisma-projects/SKILL.md`: sin herramientas nuevas. Parámetros opcionales nuevos en `create_task` (`blocked_reason`, `done_when`), `update_task` (`review_state`, `blocked_reason`, `done_when`) y `create_milestone` (`kind`, `client_organization_id`), con quién puede usarlos. Sección nueva "Task codes and QA review" con los cuatro campos que ahora traen las tareas (`code`, `review_state`, `blocked_reason`, `done_when`). Dos reglas nuevas: al bloquear, Claude puede preguntar qué la bloquea (opcional); antes de aprobar una revisión, muestra los criterios sin marcar y pide confirmación.
 - `README.md`: tipo y cliente del hito, criterios y razón de bloqueo, código y revisión QA en "Qué incluye".
 - Sin cambio de versión del plugin: lo decide Xavier al publicar.
+
+## Fase 4 · propagación y "depende de", P2 (`v3.0-p2-propagacion`)
+
+- `skills/prisma-projects/SKILL.md`: herramienta nueva `propagate_task`, con argumentos, quién puede usarla y scope. Parámetro opcional `depends_on` en `create_task` y `update_task`. Sección nueva "Links: depends on and propagation" con el campo `links` que ahora traen las tareas. Dos reglas nuevas: antes de propagar, Claude confirma proyectos y versiones; y avisa cuando una tarea está en riesgo por una dependencia.
+- `README.md`: propagación, dependencias y riesgo en "Qué incluye".
+- Sin cambio de versión del plugin: lo decide Xavier al publicar.
