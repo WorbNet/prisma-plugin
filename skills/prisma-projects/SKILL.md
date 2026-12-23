@@ -89,7 +89,7 @@ While the card is open, it tells you which card is open, its `project_id` and `m
 
 `get_meeting_cards` is an internal tool used by the card. Do not call it; use `open_meeting_mode` instead.
 
-This tool uses the `projects:read` OAuth scope. Changes from the card need `tasks:write`, and decisions need `projects:write`. Without them, the card is read-only. Viewers see the card but cannot change it. Members can assign new tasks only to themselves and cannot log decisions.
+This tool uses the `projects:read` OAuth scope. Changes from the card need `tasks:write`, and decisions need `projects:write`. Without them, the card is read-only. Viewers see the card but cannot change it. Members can assign new tasks only to themselves; the card says so, and then you should not assign anyone else. Decisions follow the `log_decision` rule: the card shows "Decisión" only to those who govern the project, which can include a member or viewer who is an admin of the project's organization or of a partner company.
 
 ### list_my_work_board
 
@@ -154,7 +154,7 @@ This tool uses the `projects:read` OAuth scope.
 
 ### log_decision
 
-Records a decision in the decision log. Only project owners, project admins, partner admins and workspace admins who belong to the project can record one. Members and viewers cannot.
+Records a decision in the decision log. Only those who govern the project can record one: project owners and admins, and owners or admins of the project's organization or of a partner company who belong to the project (even with member or viewer access there). Other members and viewers cannot.
 
 Arguments:
 
