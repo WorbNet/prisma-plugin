@@ -68,6 +68,29 @@ If the card asks you to take a task by dictation (its microphone is not availabl
 
 This tool uses the same `projects:read` OAuth scope as `list_my_projects`. The card's edits need `tasks:write`; without it the card is read-only.
 
+### open_meeting_mode
+
+Runs a team meeting (standup, weekly review, or milestone review) as an interactive card. There is one card per project and milestone with open work. Each card shows:
+
+1. The blocked tasks first, each with the reason it is blocked.
+2. One load line per person, for example "Diego Paz: 2 aquí · 3 en el proyecto · 1 en curso · 1 vencida · 1 G 1 M". Unassigned work comes last.
+3. The open tasks, in progress first, then by due date.
+
+Done milestones and milestones the user's company cannot see are left out. From the card, the team changes statuses (blocking asks why, and the reason can be skipped), adds tasks to that card's milestone, logs decisions, and moves to the next card. The card writes through `update_task`, `create_task`, and `log_decision`, with the same permissions as those tools.
+
+Optional arguments:
+
+- `project_id`: only that project.
+- `milestone_id`: only that milestone.
+
+Call this tool when the user wants to run or prepare a meeting ("abramos la reunión", "repasemos los hitos", "¿qué está bloqueado?"). Clients without card support receive the same agenda as text, with the `project_id` and `milestone_id` of every card.
+
+While the card is open, it tells you which card is open, its `project_id` and `milestone_id`, the blocked tasks, and the people on it with their `user_id`. When the user says "agrega una tarea para Diego", call `create_task` with that card's `project_id` and `milestone_id` and Diego's `user_id`. When they say "anota que el cliente aprobó", propose a `log_decision` with that card as the target and confirm it first, as that tool requires.
+
+`get_meeting_cards` is an internal tool used by the card. Do not call it; use `open_meeting_mode` instead.
+
+This tool uses the `projects:read` OAuth scope. Changes from the card need `tasks:write`, and decisions need `projects:write`. Without them, the card is read-only. Viewers see the card but cannot change it. Members can assign new tasks only to themselves; the card says so, and then you should not assign anyone else. Decisions follow the `log_decision` rule: the card shows "Decisión" only to those who govern the project, which can include a member or viewer who is an admin of the project's organization or of a partner company.
+
 ### list_my_work_board
 
 Returns the authenticated user's due-date work board (the same query as Prisma Standup). A task is included when it is assigned to the user, not archived, and either open inside the week horizon (through the next Monday, or two Mondays if `horizon_weeks` is 2), pinned on `standup_entries` for that Bogotá day, or completed that day.
@@ -131,7 +154,7 @@ This tool uses the `projects:read` OAuth scope.
 
 ### log_decision
 
-Records a decision in the decision log. Only project owners, project admins, partner admins and workspace admins who belong to the project can record one. Members and viewers cannot.
+Records a decision in the decision log. Only those who govern the project can record one: project owners and admins, and owners or admins of the project's organization or of a partner company who belong to the project (even with member or viewer access there). Other members and viewers cannot.
 
 Arguments:
 
@@ -387,6 +410,7 @@ Each linked task has `visible`, `task_id`, `code`, `project`, `title`, `status`,
 
 - Use these tools instead of guessing the user's projects, milestones, tasks, members, open queues, or standup.
 - To show the user their tasks, call `open_task_board`. Use `list_my_work_board` when you need the rows as data.
+- To run a meeting or review milestones with the team, call `open_meeting_mode`. Report the load lines and blocked reasons as the tool returns them.
 - Never ask the user for their Worb password or access token.
 - Only list and change data for the account authenticated through Worb OAuth.
 - Report only the projects, milestones, tasks, members, standup entries, codes, and statuses returned by the tools.

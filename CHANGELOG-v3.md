@@ -25,3 +25,10 @@ Cambios de la rama `v3.0`, por fase. El servidor MCP vive en `WorbNet/supabase` 
 - `skills/prisma-projects/SKILL.md`: parámetro opcional `size` (`small`, `medium`, `large`) en `create_task` y `update_task`. Las tareas traen `size` y `actual_days`. Sección nueva "Task size: estimate against actual", con los rangos y cómo comparar lo estimado con lo real. Regla nueva: Claude manda `size` solo si el usuario da una estimación, y reporta los días reales tal como vienen.
 - `README.md`: tamaño y estimado contra real en "Qué incluye".
 - Sin cambio de versión del plugin: lo decide Xavier al publicar.
+
+## Fase 6 · modo reunión, P1 (`v3.0-p1-reunion`)
+
+- `skills/prisma-projects/SKILL.md`: herramienta nueva `open_meeting_mode` (tarjeta por proyecto e hito, con las bloqueadas primero, la carga por persona y las tareas abiertas), con argumentos, quién puede usarla, scopes y qué hacer cuando el usuario dicta durante la reunión ("agrega una tarea para Diego"). `get_meeting_cards` es interna. Regla nueva: para una reunión, Claude abre `open_meeting_mode` y reporta la carga y las razones tal como vienen.
+- `README.md`: modo reunión en "Qué incluye".
+- Corrección de la validación (NOTAS S20): quién registra decisiones. El texto del modo reunión y el de `log_decision` decían que los members y viewers no pueden. La regla real es "quien gobierna el proyecto", y eso incluye a un member o viewer que es admin de la organización o de una empresa socia. Además, cuando la tarjeta dice que un member solo se asigna a sí mismo, Claude no asigna a otra persona.
+- Sin Granola. Sin cambio de versión del plugin: lo decide Xavier al publicar.
