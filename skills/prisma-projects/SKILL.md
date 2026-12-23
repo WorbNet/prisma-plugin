@@ -46,7 +46,7 @@ Optional arguments:
 - `project_id`: limit the list to one project the user belongs to.
 - `status`: `pending`, `in_progress`, `done`, or `blocked`. Omit it to return every status.
 
-Each task includes its title, description, status, priority, due date, tags, project code and name, and milestone title. It also includes the quality fields described under "Task codes and QA review" below: `code`, `review_state`, `blocked_reason`, and `done_when`.
+Each task includes its title, description, status, priority, due date, tags, project code and name, and milestone title. It also includes the quality fields described under "Task codes and QA review" below: `code`, `review_state`, `blocked_reason`, and `done_when`. Tasks with dependencies or propagations also include `links` (see "Links: depends on and propagation").
 
 This tool uses the same `projects:read` OAuth scope as `list_my_projects`.
 
@@ -212,8 +212,9 @@ Arguments:
 - `tag_names`: choose these yourself from the title and description. Do not ask the user which tags to use, and do not omit them. Prefer tags already returned on that project's tasks. If none fit, use the project defaults: `bug`, `mejora`, `urgente`, and `documentación`. Send at least one. Add a new short name only when none of those describe the task. Names are trimmed, limited to 100 characters, and deduplicated.
 - `blocked_reason`: optional. What or whom the task is waiting for, up to 1000 characters. Only with `status` `blocked`; otherwise the call is rejected.
 - `done_when`: optional acceptance criteria, up to 20 items of `{ "text": "...", "done": false }` (text up to 300 characters). Use it when the user says how they will know the task is done.
+- `depends_on`: optional ids of the tasks this one waits for, up to 20, from any project of the same organization that the user can see. Use the `id` returned by the list tools, not the code.
 
-The returned task includes its `code` (for example `AM-021`) when the project has a code prefix, plus `review_state`, `blocked_reason`, and `done_when`.
+The returned task includes its `code` (for example `AM-021`) when the project has a code prefix, plus `review_state`, `blocked_reason`, and `done_when`, and `links` when it has dependencies (see "Links: depends on and propagation"). If the task is created but its dependencies are not, the response has a `warning`: tell the user.
 
 Confirm the project, milestone, title, and assignees before calling this tool. Choose the tags without a separate confirmation. Do not say the task was created unless the tool returns it.
 
@@ -238,10 +239,28 @@ Arguments:
 - `review_state`: optional. QA review of a done top-level task in a `dev` milestone: `in_review`, `propagating` (approved; the change goes to other projects), or `closed` (approved; nothing to propagate). Anyone who can edit the task may send it to `in_review` when it has no review yet. Only those who govern the project (owners and admins, and organization admins who are members) approve it or reopen the review. To send a task back, set `status` to `in_progress` instead; that clears the review.
 - `blocked_reason`: optional. What or whom the task is waiting for, up to 1000 characters. Only when the task is blocked or you also send `status` `blocked`. Send `null` to clear it. It is cleared automatically when the task stops being blocked.
 - `done_when`: optional. Replaces the acceptance criteria (up to 20 items of `{ "text": "...", "done": true }`). Send the whole list with the items marked; `null` or `[]` clears it.
+- `depends_on`: optional. Replaces the tasks this one waits for (up to 20 ids, same organization, that the user can see); `null` or `[]` clears it. Dependencies on tasks the user cannot see, set by someone else, are kept. Anyone who can edit the task may change them; a task cannot depend on itself, and a dependency that would make a cycle is rejected.
 
 Confirm the task and the new values before calling this tool. Do not say the task was updated unless the tool returns it. The returned task includes `completed_at`, set when the status is `done` and cleared when it is reopened, and the quality fields `code`, `review_state`, `blocked_reason`, and `done_when`.
 
-When the other changes are saved but the review state is not (for example, a member tries to approve), the tool says so: report both parts to the user.
+When the other changes are saved but the review state or the dependencies are not (for example, a member tries to approve), the tool says so: report both parts to the user. Closing the review (`closed`) of a task whose propagated copies are not all done fails with "Propagated tasks still open: N.".
+
+This tool requires the `tasks:write` OAuth scope.
+
+### propagate_task
+
+Takes an approved change to other projects. For a done top-level task in a `dev` milestone whose review is `in_review` or `propagating`, it creates one linked task in each chosen project, "at that project's version". The new tasks copy the title, description, priority, and tags, start `pending` and unassigned, and go to the chosen milestone or the project's default milestone. They are linked, not mirrors: each has its own status, dates, and assignees. The origin moves to `review_state` `propagating`, and it can only be closed once every propagated task is done (and approved, when it goes through review).
+
+Arguments:
+
+- `task_id`: required. The origin task.
+- `targets`: required, 1 to 10 items of `{ "project_id", "milestone_id"?, "target_version"? }`. Projects of the same organization, other than the origin's. `milestone_id` must be an open milestone of that project. `target_version` is free text up to 40 characters, such as `Almanaque 1.4`. The same project with the same version is rejected as already propagated.
+
+Who can use it: those who govern the origin project (owners and admins, and organization admins who are members), and only towards projects where they can create tasks (owner, admin, or member). Viewers of a target project cannot propagate to it.
+
+It returns the origin (`task_id`, `code`, `review_state`) and one entry per created task with `task_id`, `code`, `project_name`, `milestone`, `target_version`, and `status`.
+
+Confirm the target projects, milestones, and versions with the user before calling this tool. Do not say the change was propagated unless the tool returns the created tasks.
 
 This tool requires the `tasks:write` OAuth scope.
 
@@ -331,7 +350,7 @@ Arguments:
 - `assignee_user_ids`: optional. Owners and admins use it to limit the list to those members. Omit it to list every task in the project. Members and viewers can only see their own tasks. If they pass another user's id, the tool rejects the call.
 - `status`: optional. One of `pending`, `in_progress`, `done`, or `blocked`.
 
-Each task includes its title, description, status, priority, due date, milestone, assignees, tags, and `archived_at`, plus `code`, `review_state`, `blocked_reason`, and `done_when` (see "Task codes and QA review").
+Each task includes its title, description, status, priority, due date, milestone, assignees, tags, and `archived_at`, plus `code`, `review_state`, `blocked_reason`, and `done_when` (see "Task codes and QA review"), and `links` when it has dependencies or propagations.
 
 This tool uses the `projects:read` OAuth scope.
 
@@ -341,6 +360,19 @@ This tool uses the `projects:read` OAuth scope.
 - `review_state`: `null`, `in_review`, `propagating`, or `closed`. Only done top-level tasks in `dev` milestones have one; a task marked done there goes to `in_review` on its own.
 - `blocked_reason`: what a blocked task is waiting for, or `null`.
 - `done_when`: the acceptance criteria as `[{ "text", "done" }]`, or `null`.
+
+## Links: depends on and propagation
+
+Tasks that have links include a `links` object:
+
+- `depends_on`: the tasks this one waits for. Each has `at_risk` and `risk` (`blocked`, `overdue`, or `later`, meaning it is due after this task).
+- `blocks`: the tasks that wait for this one.
+- `propagated_from`: the origin, with its `target_version`, when this task was propagated from another project.
+- `propagations`: the propagated copies of this task, each with `target_version` and `closed`.
+- `open_propagations`: how many copies are not done yet.
+- `at_risk`: true when any dependency puts this task at risk.
+
+Each linked task has `visible`, `task_id`, `code`, `project`, `title`, `status`, `review_state`, and `due_date`. When the user cannot see the other task, `visible` is `false` and those fields are `null`: say that it is a task in a project they cannot see, and do not guess what it is.
 
 ## Rules
 
@@ -357,4 +389,6 @@ This tool uses the `projects:read` OAuth scope.
 - Report only the reasons and decisions returned by `get_task_history` and `list_decisions`. Do not guess why a task moved.
 - When you set a task to `blocked`, ask what it is waiting for and send it as `blocked_reason`. The question is optional; if the user skips it, send only the status.
 - Before approving a review (`review_state` `propagating` or `closed`), show the user the `done_when` items that are not done and ask them to confirm.
+- Before calling `propagate_task`, list the target projects with their milestone and version and ask the user to confirm.
+- When a task has `links.at_risk`, mention which dependency puts it at risk and why (blocked, overdue, or due later). Report only the links the tools return.
 - On every `create_task` call, decide `tag_names` from the task content. Reuse tags already on the project, or `bug`, `mejora`, `urgente`, and `documentación`. Do not ask the user to pick tags.
