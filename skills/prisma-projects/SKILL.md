@@ -434,7 +434,9 @@ When a task in a milestone gets an assignee and has no due date, it takes the mi
 
 - `due_date_inherited: true` means the date comes from the milestone. While it does, the date moves when the milestone's date moves, or when the task moves to another milestone.
 - A due date the user sets replaces it, and the flag turns `false`. Sending `due_date: null` clears it.
-- Done tasks, tasks that already have a date, and tasks in a milestone without a date are not changed.
+- Done tasks, archived tasks, tasks that already have a date, and tasks in a milestone without a date are not changed.
+- A done or archived task keeps its date while the milestone moves. When it is reopened or restored, an inherited date takes the milestone's current date.
+- `due_date_inherited: true` with `due_date: null` means the task follows a milestone that has no date right now. Say it has no date yet and will take the milestone's.
 
 When you report a task with `due_date_inherited: true`, say the date is the milestone's. Do not set a due date only to copy the milestone's.
 
