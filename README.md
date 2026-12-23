@@ -22,8 +22,9 @@ Cada persona entra con su propia cuenta. El plugin no guarda la contraseña.
 - Ver y registrar decisiones (qué se decidió, quién, cuándo y qué proyectos o hitos mueve), si eres owner o admin del proyecto.
 - Anotar por qué se movió una fecha o un estado: una razón, una nota, la tarea que se adelantó o la decisión que lo causó.
 - Ver los eventos de calendario de tus tareas.
-- Crear hitos en los proyectos que administras.
-- Crear tareas y subtareas, con fecha, prioridad, etiquetas y responsables.
+- Crear hitos en los proyectos que administras, con tipo de trabajo (desarrollo, operación, administrativo) y cliente.
+- Crear tareas y subtareas, con fecha, prioridad, etiquetas y responsables, y con criterios de "hecho cuando" o la razón de un bloqueo.
+- Ver el código de cada tarea nueva (por ejemplo AM-021) y su revisión QA; aprobarla si eres owner o admin del proyecto.
 - Actualizar tareas, responsables y etiquetas de los proyectos a los que perteneces, o quitarles la fecha.
 - Borrar tareas si eres owner o admin del proyecto.
 - Agendar un evento de Google Calendar en una tarea, con invitados del proyecto.
