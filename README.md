@@ -21,6 +21,7 @@ Cada persona entra con su propia cuenta. El plugin no guarda la contraseña.
 - Leer tus entradas de standup de ayer y de hoy.
 - Ver el historial completo de una tarea: quién cambió qué y a qué hora, desde cuándo está en curso, cuántas veces se pospuso y por qué.
 - Estimar el tamaño de una tarea (pequeña, mediana o grande) y comparar lo estimado con los días reales que tomó.
+- Al asignar una tarea sin fecha, toma la fecha de su hito y la sigue mientras nadie le ponga otra.
 - Ver y registrar decisiones (qué se decidió, quién, cuándo y qué proyectos o hitos mueve), si eres owner o admin del proyecto.
 - Anotar por qué se movió una fecha o un estado: una razón, una nota, la tarea que se adelantó o la decisión que lo causó.
 - Ver los eventos de calendario de tus tareas.
