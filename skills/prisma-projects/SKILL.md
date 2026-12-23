@@ -46,7 +46,7 @@ Optional arguments:
 - `project_id`: limit the list to one project the user belongs to.
 - `status`: `pending`, `in_progress`, `done`, or `blocked`. Omit it to return every status.
 
-Each task includes its title, description, status, priority, due date, tags, project code and name, and milestone title. It also includes the quality fields described under "Task codes and QA review" below: `code`, `review_state`, `blocked_reason`, and `done_when`. Tasks with dependencies or propagations also include `links` (see "Links: depends on and propagation").
+Each task includes its title, description, status, priority, due date, tags, project code and name, and milestone title. It also includes the quality fields described under "Task codes and QA review" below: `code`, `review_state`, `blocked_reason`, and `done_when`, and `size` and `actual_days` (see "Task size: estimate against actual"). Tasks with dependencies or propagations also include `links` (see "Links: depends on and propagation").
 
 This tool uses the same `projects:read` OAuth scope as `list_my_projects`.
 
@@ -213,6 +213,7 @@ Arguments:
 - `blocked_reason`: optional. What or whom the task is waiting for, up to 1000 characters. Only with `status` `blocked`; otherwise the call is rejected.
 - `done_when`: optional acceptance criteria, up to 20 items of `{ "text": "...", "done": false }` (text up to 300 characters). Use it when the user says how they will know the task is done.
 - `depends_on`: optional ids of the tasks this one waits for, up to 20, from any project of the same organization that the user can see. Use the `id` returned by the list tools, not the code.
+- `size`: optional estimate: `small` (up to 2 days of work), `medium` (up to 5), or `large` (up to 2 weeks). Send it when the user says how big the task is; do not invent one. Anything bigger than 2 weeks should be split into several tasks.
 
 The returned task includes its `code` (for example `AM-021`) when the project has a code prefix, plus `review_state`, `blocked_reason`, and `done_when`, and `links` when it has dependencies (see "Links: depends on and propagation"). If the task is created but its dependencies are not, the response has a `warning`: tell the user.
 
@@ -240,10 +241,11 @@ Arguments:
 - `blocked_reason`: optional. What or whom the task is waiting for, up to 1000 characters. Only when the task is blocked or you also send `status` `blocked`. Send `null` to clear it. It is cleared automatically when the task stops being blocked.
 - `done_when`: optional. Replaces the acceptance criteria (up to 20 items of `{ "text": "...", "done": true }`). Send the whole list with the items marked; `null` or `[]` clears it.
 - `depends_on`: optional. Replaces the tasks this one waits for (up to 20 ids, same organization, that the user can see); `null` or `[]` clears it. Dependencies on tasks the user cannot see, set by someone else, are kept. Anyone who can edit the task may change them; a task cannot depend on itself, and a dependency that would make a cycle is rejected.
+- `size`: optional. `small`, `medium`, or `large` (see `create_task`); `null` clears it. Through this tool, the same people who can update the task change it: owners, admins, and members of the project. A viewer who has the task assigned cannot change it here; they can in the web app, from My tasks. Every change is kept in the task history with who made it.
 
 Confirm the task and the new values before calling this tool. Do not say the task was updated unless the tool returns it. The returned task includes `completed_at`, set when the status is `done` and cleared when it is reopened, and the quality fields `code`, `review_state`, `blocked_reason`, and `done_when`.
 
-When the other changes are saved but the review state or the dependencies are not (for example, a member tries to approve), the tool says so: report both parts to the user. Closing the review (`closed`) of a task whose propagated copies are not all done fails with "Propagated tasks still open: N.".
+When the other changes are saved but the review state, the dependencies, or the size are not (for example, a member tries to approve), the tool says so: report both parts to the user. Closing the review (`closed`) of a task whose propagated copies are not all done fails with "Propagated tasks still open: N.".
 
 This tool requires the `tasks:write` OAuth scope.
 
@@ -350,7 +352,7 @@ Arguments:
 - `assignee_user_ids`: optional. Owners and admins use it to limit the list to those members. Omit it to list every task in the project. Members and viewers can only see their own tasks. If they pass another user's id, the tool rejects the call.
 - `status`: optional. One of `pending`, `in_progress`, `done`, or `blocked`.
 
-Each task includes its title, description, status, priority, due date, milestone, assignees, tags, and `archived_at`, plus `code`, `review_state`, `blocked_reason`, and `done_when` (see "Task codes and QA review"), and `links` when it has dependencies or propagations.
+Each task includes its title, description, status, priority, due date, milestone, assignees, tags, and `archived_at`, plus `code`, `review_state`, `blocked_reason`, and `done_when` (see "Task codes and QA review"), `size` and `actual_days` (see "Task size: estimate against actual"), and `links` when it has dependencies or propagations.
 
 This tool uses the `projects:read` OAuth scope.
 
@@ -360,6 +362,13 @@ This tool uses the `projects:read` OAuth scope.
 - `review_state`: `null`, `in_review`, `propagating`, or `closed`. Only done top-level tasks in `dev` milestones have one; a task marked done there goes to `in_review` on its own.
 - `blocked_reason`: what a blocked task is waiting for, or `null`.
 - `done_when`: the acceptance criteria as `[{ "text", "done" }]`, or `null`.
+
+## Task size: estimate against actual
+
+- `size`: the estimate, `small` (up to 2 days), `medium` (up to 5), `large` (up to 2 weeks), or `null` when nobody estimated it.
+- `actual_days`: for done tasks, the days from the first time the task went to `in_progress` until it was completed, with one decimal. `0` means it started and finished the same day. `null` when the task is not done or never went through `in_progress` (no start is invented).
+
+When the user asks how good the estimates were, compare `size` with `actual_days` using those ranges (within, over, or under), and say how many tasks have no measured days. Use `get_task_history` to see if the size changed during the work.
 
 ## Links: depends on and propagation
 
@@ -391,4 +400,5 @@ Each linked task has `visible`, `task_id`, `code`, `project`, `title`, `status`,
 - Before approving a review (`review_state` `propagating` or `closed`), show the user the `done_when` items that are not done and ask them to confirm.
 - Before calling `propagate_task`, list the target projects with their milestone and version and ask the user to confirm.
 - When a task has `links.at_risk`, mention which dependency puts it at risk and why (blocked, overdue, or due later). Report only the links the tools return.
+- Send `size` only when the user gives an estimate or asks you to set one. Report `actual_days` as returned; do not compute days from other fields.
 - On every `create_task` call, decide `tag_names` from the task content. Reuse tags already on the project, or `bug`, `mejora`, `urgente`, and `documentación`. Do not ask the user to pick tags.

@@ -19,3 +19,9 @@ Cambios de la rama `v3.0`, por fase. El servidor MCP vive en `WorbNet/supabase` 
 - `skills/prisma-projects/SKILL.md`: herramienta nueva `propagate_task`, con argumentos, quién puede usarla y scope. Parámetro opcional `depends_on` en `create_task` y `update_task`. Sección nueva "Links: depends on and propagation" con el campo `links` que ahora traen las tareas. Dos reglas nuevas: antes de propagar, Claude confirma proyectos y versiones; y avisa cuando una tarea está en riesgo por una dependencia.
 - `README.md`: propagación, dependencias y riesgo en "Qué incluye".
 - Sin cambio de versión del plugin: lo decide Xavier al publicar.
+
+## Fase 5 · tamaño de tarea, P6 (`v3.0-p6-tamano`)
+
+- `skills/prisma-projects/SKILL.md`: parámetro opcional `size` (`small`, `medium`, `large`) en `create_task` y `update_task`. Las tareas traen `size` y `actual_days`. Sección nueva "Task size: estimate against actual", con los rangos y cómo comparar lo estimado con lo real. Regla nueva: Claude manda `size` solo si el usuario da una estimación, y reporta los días reales tal como vienen.
+- `README.md`: tamaño y estimado contra real en "Qué incluye".
+- Sin cambio de versión del plugin: lo decide Xavier al publicar.
