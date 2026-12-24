@@ -423,7 +423,7 @@ This tool uses the `projects:read` OAuth scope.
 
 ### get_project_financials
 
-Reports a project's income, expenses, and profit, per currency, client, and month, with what is still to collect and to pay. Without `project_id` it covers every project where the user is owner or admin, and adds `by_project`.
+Reports a project's income, expenses, and profit, per currency, client, and month, with what is still to collect and to pay. Without `project_id` it covers every project whose money the user can see, and adds `by_project`.
 
 Optional arguments:
 
@@ -433,7 +433,7 @@ Optional arguments:
 
 It returns `totals`, `by_client`, and `by_month` (and `by_project` without `project_id`). Each has one entry per currency with `income`, `expense`, `profit`, `margin_pct`, `income_pending`, `expense_pending`, and `movements`. Completed moves count as income or expense; pending ones count only as to collect or to pay. Cancelled moves and internal transfers are left out.
 
-Only owners and admins of a project see its money. For a project where the user is not one of them, the call fails with "Only the owner or an admin of the project can see its finances."
+Who sees a project's money: its owners and admins, and the owners and admins of the project's organization (for every project of that organization). Organization owners and admins only see it: registering stays with the project's owners and admins. For a project whose money the user cannot see, the call fails with "Only the owners and admins of the project or of its organization can see its finances."
 
 This tool requires the `projects:read` OAuth scope.
 
@@ -471,7 +471,7 @@ Arguments:
 - `client_organization_id`: optional, the client the expense is charged to. By default, the milestone's client, or the project's client when it has only one.
 - `invoice_number` and `description` (up to 300 characters): optional.
 - `from_invoice`: optional. Send `true` when the data comes from reading an invoice; Prisma then marks the expense "Factura · Claude".
-- `attachment`: optional, the invoice or receipt itself: `file_name`, `data_base64`, and optional `mime_type`. PDF, PNG, JPG, WEBP, or HEIC, up to 5 MB. Send it only when you have the exact bytes of the file; never rebuild or generate one.
+- `attachment`: optional, the invoice or receipt itself: `file_name`, `data_base64`, and optional `mime_type`. PDF, PNG, JPG, WEBP, or HEIC, up to 3 MB. Send it only when you have the exact bytes of the file; never rebuild or generate one.
 - `allow_duplicate`: optional. The same `invoice_number` of the same vendor is refused once registered; send `true` only after the user confirms it is a different payment.
 
 It returns `expense` and `attachment`: `saved`, `none`, or `failed`. With `failed` the expense is saved without the file, and the user can attach it in Prisma (Finanzas → Adjuntar factura). Only owners and admins of the project. Show the user what you will register and wait for their confirmation before calling.
