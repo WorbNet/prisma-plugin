@@ -43,3 +43,10 @@ Cambios de la rama `v3.0`, por fase. El servidor MCP vive en `WorbNet/supabase` 
 
 - Revisión de la Fase 7 · `SKILL.md`: una tarea archivada tampoco hereda; al reabrirla o recuperarla toma la fecha de hoy del hito; `due_date_inherited: true` con `due_date: null` quiere decir que sigue a un hito sin fecha.
 
+## Fase 8 · finanzas (C) y factura a gasto (D) (`v3.0-c-finanzas`, `v3.0-d-factura`)
+
+- C: sin cambios en el plugin. El módulo "Ingresos y ganancia" es de la app web.
+- D · `skills/prisma-invoices/SKILL.md` (skill nueva): de una factura (PDF, foto o texto) a un gasto del proyecto. Claude lee proveedor, número, fecha, total, moneda y si está pagada, sin adivinar lo que no se lee; propone proyecto e hito; muestra una tabla con lo que va a registrar y solo llama `create_expense` (con `from_invoice: true`) cuando la persona confirma. Adjunta el archivo solo si tiene sus bytes exactos; si no, indica "Adjuntar factura" en Finanzas. Una factura repetida se registra solo si la persona confirma que es otro pago. Incluye pagos de clientes (`create_income`) y cómo reportar dinero (cada moneda aparte, lo pendiente fuera de la ganancia).
+- D · `skills/prisma-projects/SKILL.md`: herramientas nuevas `get_project_financials`, `create_income` y `create_expense`, con argumentos, quién puede usarlas (registran el owner y los admins del proyecto; ven también el owner y los admins de su organización, pregunta 22) y scope. Dos reglas nuevas: confirmar antes de registrar dinero y reportar cada moneda aparte.
+- D · `README.md`: la skill nueva, dos líneas en "Qué incluye" y las tres herramientas en "Operaciones". `.cursor-plugin/marketplace.json` lista la skill nueva.
+- Sin cambio de versión del plugin: lo decide Xavier al publicar.

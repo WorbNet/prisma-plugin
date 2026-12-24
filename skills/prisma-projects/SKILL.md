@@ -1,6 +1,6 @@
 ---
 name: prisma-projects
-description: Use Prisma (backed by the Worb MCP server) to show the authenticated user's tasks on an interactive task board, list their projects, milestones, tasks, events, members, open task queues, standup, task history and decision log, and create, update, or delete tasks, milestones, and calendar events, record decisions, and record why a task moved.
+description: Use Prisma (backed by the Worb MCP server) to show the authenticated user's tasks on an interactive task board, list their projects, milestones, tasks, events, members, open task queues, standup, task history and decision log, and create, update, or delete tasks, milestones, and calendar events, record decisions, record why a task moved, and report and register a project's income and expenses.
 ---
 
 # Prisma Projects
@@ -421,6 +421,63 @@ Each task includes its title, description, status, priority, due date and `due_d
 
 This tool uses the `projects:read` OAuth scope.
 
+### get_project_financials
+
+Reports a project's income, expenses, and profit, per currency, client, and month, with what is still to collect and to pay. Without `project_id` it covers every project whose money the user can see, and adds `by_project`.
+
+Optional arguments:
+
+- `project_id`: one project. The answer then also lists the project's `clients` (`id` and `name`), needed for `create_income`.
+- `client_organization_id`: only the moves of that client.
+- `from` and `to`: `YYYY-MM-DD`, by the date of each move.
+
+It returns `totals`, `by_client`, and `by_month` (and `by_project` without `project_id`). Each has one entry per currency with `income`, `expense`, `profit`, `margin_pct`, `income_pending`, `expense_pending`, and `movements`. Completed moves count as income or expense; pending ones count only as to collect or to pay. Cancelled moves and internal transfers are left out.
+
+Who sees a project's money: its owners and admins, and the owners and admins of the project's organization (for every project of that organization). Organization owners and admins only see it: registering stays with the project's owners and admins. For a project whose money the user cannot see, the call fails with "Only the owners and admins of the project or of its organization can see its finances."
+
+This tool requires the `projects:read` OAuth scope.
+
+### create_income
+
+Registers money a client pays to a project.
+
+Arguments:
+
+- `project_id` and `client_organization_id`: required. The client must be one of the `clients` that `get_project_financials` returns for the project.
+- `amount`: required, greater than zero.
+- `currency`: optional, a 3-letter code; `USD` by default.
+- `date`: optional, `YYYY-MM-DD`; today in Bogotá by default.
+- `status`: optional, `collected` (default) or `pending`.
+- `milestone_id`, `invoice_number`, and `description` (up to 300 characters): optional.
+- `allow_duplicate`: optional. The same `invoice_number` of the same client is refused once registered; send `true` only after the user confirms it is a different payment.
+
+It returns `income` with `id`, `amount`, `currency`, `status`, `date`, the client, the milestone, and `invoice_number`. Only owners and admins of the project. Show the user what you will register and wait for their confirmation before calling.
+
+This tool requires the `projects:write` OAuth scope.
+
+### create_expense
+
+Registers money a project pays, for example an invoice from a vendor. The prisma-invoices skill describes how to go from an invoice the user shares to this call.
+
+Arguments:
+
+- `project_id` and `vendor_name`: required.
+- `amount`: required, greater than zero.
+- `currency`: optional, a 3-letter code; `USD` by default.
+- `date`: optional, `YYYY-MM-DD`; today in Bogotá by default.
+- `status`: optional, `paid` (default) or `pending`.
+- `category`: optional, `operational`, `purchase`, `payroll`, `tax`, `marketing`, `shipping`, or `other`.
+- `milestone_id`: optional, a milestone of the same project.
+- `client_organization_id`: optional, the client the expense is charged to. By default, the milestone's client, or the project's client when it has only one.
+- `invoice_number` and `description` (up to 300 characters): optional.
+- `from_invoice`: optional. Send `true` when the data comes from reading an invoice; Prisma then marks the expense "Factura · Claude".
+- `attachment`: optional, the invoice or receipt itself: `file_name`, `data_base64`, and optional `mime_type`. PDF, PNG, JPG, WEBP, or HEIC, up to 3 MB. Send it only when you have the exact bytes of the file; never rebuild or generate one.
+- `allow_duplicate`: optional. The same `invoice_number` of the same vendor is refused once registered; send `true` only after the user confirms it is a different payment.
+
+It returns `expense` and `attachment`: `saved`, `none`, or `failed`. With `failed` the expense is saved without the file, and the user can attach it in Prisma (Finanzas → Adjuntar factura). Only owners and admins of the project. Show the user what you will register and wait for their confirmation before calling.
+
+This tool requires the `projects:write` OAuth scope.
+
 ## Task codes and QA review
 
 - `code`: a short id per project, like `AM-021`, for tasks created after codes were turned on. Older tasks and projects without a prefix return `null`. Use the code when you mention a task to the user.
@@ -481,4 +538,6 @@ Each linked task has `visible`, `task_id`, `code`, `project`, `title`, `status`,
 - When a returned task has `due_date_inherited: true`, say its date comes from the milestone. Send `due_date` only when the user gives one.
 - To get a task out of the way without losing it, use `archive_task`. Use `delete_task` only when the user asks to delete, and say that deleting cannot be undone. Archived tasks are not in the other list tools: use `list_archived_tasks` to find them.
 - Send `size` only when the user gives an estimate or asks you to set one. Report `actual_days` as returned; do not compute days from other fields.
+- Before `create_income` or `create_expense`, show the user what you will register (project, amount, currency, date, client or vendor, status, invoice number) and wait for their confirmation. Send `allow_duplicate: true` only after they confirm a repeated invoice number is a different payment.
+- Report money per currency as `get_project_financials` returns it. Never add or convert amounts in different currencies.
 - On every `create_task` call, decide `tag_names` from the task content. Reuse tags already on the project, or `bug`, `mejora`, `urgente`, and `documentación`. Do not ask the user to pick tags.
