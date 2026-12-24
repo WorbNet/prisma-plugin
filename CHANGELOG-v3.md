@@ -69,4 +69,5 @@ Cambios de la rama `v3.0`, por fase. El servidor MCP vive en `WorbNet/supabase` 
 ## Fase 13 · seguridad (`v3.0-p13-seguridad`, en curso)
 
 - `skills/prisma-projects/SKILL.md`: manda el rol en el proyecto (preguntas 41 y 43). Registrar decisiones, aprobar, propagar, ver el dinero y recibir el informe completo son del owner y los admins del proyecto; ser admin de la organización o de una empresa socia no cuenta. Un member archiva solo las tareas en las que está.
+- `skills/prisma-projects/SKILL.md`: `log_decision` guarda cifrado también el nombre de quién decidió (pregunta 4).
 - Sin cambio de versión del plugin: lo decide Xavier al publicar.

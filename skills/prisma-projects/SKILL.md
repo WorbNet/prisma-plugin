@@ -150,6 +150,8 @@ Optional arguments:
 - `from` and `to`: inclusive `YYYY-MM-DD` bounds on the decision date.
 - `limit`: 1 to 100. Defaults to 30.
 
+If `decided_by_name` comes back `null`, the name could not be opened. Say so; do not guess it.
+
 This tool uses the `projects:read` OAuth scope.
 
 ### log_decision
@@ -159,7 +161,7 @@ Records a decision in the decision log. Only those who govern the project can re
 Arguments:
 
 - `summary`: required. What was decided. It is stored encrypted.
-- `decided_by_name` or `decided_by_user_id`: at least one is required. Use `decided_by_name` for a client, a committee or someone outside Prisma, and `decided_by_user_id` for a project member from `list_project_members`. If the user did not say who decided, ask.
+- `decided_by_name` or `decided_by_user_id`: at least one is required. Use `decided_by_name` for a client, a committee or someone outside Prisma, and `decided_by_user_id` for a project member from `list_project_members`. The name is stored encrypted. If the user did not say who decided, ask.
 - `decided_on`: optional `YYYY-MM-DD`. Defaults to today in `America/Bogota`. It cannot be later than tomorrow.
 - `targets`: required, 1 to 20 items of `{ project_id, milestone_id }`. Leave `milestone_id` out when the decision moves the whole project. Every target must be in the same organization.
 - `activity_ids`: optional ids from `get_task_history` for the changes the decision caused. Linking them also requires the `tasks:write` OAuth scope.
@@ -392,7 +394,7 @@ It counts the top-level tasks of every milestone the user can see, archived mile
 - `risks`: overdue milestones, overdue tasks per project, open and closed tasks per person, what has no date, and blocked tasks.
 - `upcoming`: milestones with a date up to `horizon_to`.
 - `proposals`: `close_ready`, `redate_overdue`, `date_undated`, `load` (one person with 5 or more open tasks and at least 30% of them), and `over_budget` (actual cost above the budget).
-- `closings`: milestones closed inside the period, with `completed_on`, `owner_name` (`null` when there is none), `tasks_done` of `tasks_total`, and `checklist` (`deliverables_accepted`, `signoff`, `lessons`) or `null`.
+- `closings`: milestones closed inside the period, with `completed_on`, `owner_name` (`null` when there is none), `tasks_done` of `tasks_total`, and `checklist` (`deliverables_accepted`, `signoff`, `lessons`) or `null`. `lessons_sealed: true` means the milestone has lessons that could not be opened: say so, do not say there are none.
 - Money in USD only, up to the end of the period, `full` version only:
   - Budget against actual cost, per milestone with a budget: `budget_usd` (current), `budget_original_usd` (the baseline, the first budget set), `budget_changes` (each with `changed_on`, `from_usd`, `to_usd`, `by_name`, `decision_id` and `reason`, the decision that explains it), `actual_cost_usd` (paid plus to pay), `budget_variance_usd` (budget minus actual cost; negative means over budget) and `over_budget`. Per project, `budget_usd`, `budget_actual_cost_usd` and `budget_variance_usd` over its budgeted milestones.
   - Profit, apart: `income_usd`, `expense_usd` (paid), `profit_usd` (collected minus paid), and `pending_income_usd` / `pending_expense_usd`. Never put the budget next to the profit as if they were comparable.
