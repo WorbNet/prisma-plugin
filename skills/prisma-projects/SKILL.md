@@ -1,6 +1,6 @@
 ---
 name: prisma-projects
-description: Use Prisma (backed by the Worb MCP server) to show the authenticated user's tasks on an interactive task board, list their projects, milestones, tasks, events, members, open task queues, standup, task history and decision log, and create, update, or delete tasks, milestones, and calendar events, record decisions, record why a task moved, and report and register a project's income and expenses.
+description: Use Prisma (backed by the Worb MCP server) to show the authenticated user's tasks on an interactive task board, list their projects, milestones, tasks, events, members, open task queues, standup, task history and decision log, and create, update, or delete tasks, milestones, and calendar events, record decisions, record why a task moved, report and register a project's income and expenses, get the weekly report, and name a milestone's owner.
 ---
 
 # Prisma Projects
@@ -33,7 +33,7 @@ Optional arguments:
 - `project_id`: limit the list to one project the user belongs to.
 - `status`: `planned`, `in_progress`, `done`, `blocked`, or `archived`. Omit it to return every status except `archived`. Pass `archived` to list hitos that were archived.
 
-Each milestone includes its title, status, due date, completion time, sort order, and the project code and name.
+Each milestone includes its title, status, due date, completion time, sort order, the project code and name, and its owner: `owner_user_id` and `owner_name`, both null when nobody answers for the milestone. `owner_name` can also be null when the owner has no name on their profile, and it ends in "(fuera del proyecto)" when that person is no longer a member of the project.
 
 This tool uses the same `projects:read` OAuth scope as `list_my_projects`.
 
@@ -343,6 +343,50 @@ Owners and admins see every archived task of the project. Members and viewers se
 
 This tool requires the `projects:read` OAuth scope.
 
+### get_weekly_report
+
+Returns the weekly report of the user's projects, or of one project, for a period.
+
+Optional arguments:
+
+- `project_id`: one project the user belongs to. Any status is accepted when it is given.
+- `from` and `to`: `YYYY-MM-DD`. By default, the last 7 days up to today in Bogotá. At most 62 days.
+
+Without `project_id`, it covers the user's active and paused projects. Reserved projects are always left out (`reserved_left_out` counts them); asking for one by id fails.
+
+It returns `period`, `generated_at`, `generated_by`, and `projects`. Each project has:
+
+- `current_milestone`: `title`, `due_date`, and `owner_name`. The current milestone is the oldest overdue open one, else the next one with a date.
+- `done`: tasks closed inside the period, each with `completed_on` (the day in Bogotá). Tasks archived by hand are not counted; done tasks archived with their milestone are.
+- `milestones_closed`: milestones closed in the period (done or archived), with `completed_on` and `owner_name`. An archived milestone without a closing day (archived before Prisma kept that day) is not listed.
+- `in_progress` and `pending_blocked`: each item with `owners`, `due_date`, `overdue`, `blocked_reason`, and `missing_owner` / `missing_due` flags. `overdue` means due before the period ended, or before today when the period has not ended yet. Work still due later in a running period is in `pending_blocked` with its date and `overdue: false`.
+- `dates_moved`: due dates moved in the period, with the old and new date, who moved it, and the reason when one was recorded.
+- `no_progress`: when nothing was closed in the period, the `reason` and the `next_step`. A project whose start date falls inside the period is new and has none.
+- `next_week`: the 7 days after the period. It is never empty: without dated work, it holds one line that says what to do.
+
+Lists are capped; `*_more` fields count what was left out. Only milestones the user can see are used.
+
+Write the report from this data only. Do not add dates, items, owners, or reasons that are not in it. When an item has `missing_owner` or `missing_due`, say so.
+
+This tool requires the `projects:read` OAuth scope.
+
+### set_milestone_owner
+
+Names the one person who answers for a milestone, or clears it.
+
+Arguments:
+
+- `milestone_id`: required.
+- `owner_user_id`: required. A `user_id` from `list_project_members`, or `null` to leave the milestone without an owner.
+
+The owner must be an owner, admin, or member of the project (not a viewer) and must see the milestone. Only the project's owners and admins can call this tool. A milestone the user cannot see fails with "Milestone not found."
+
+It returns `milestone_id`, `owner_user_id`, and `owner_name`. The owner shows in `list_my_milestones`, `get_weekly_report`, the Prisma web app, and Prisma's one-page report for stakeholders.
+
+Show the user the milestone and the person, and wait for their confirmation before calling this tool.
+
+This tool requires the `projects:write` OAuth scope.
+
 ### create_event
 
 Schedules a Google Calendar event on an existing task. The event is created on the authenticated user's connected Google Calendar, and the task stores `google_event_id`, `gcal_start_time`, `gcal_end_time`, `gcal_location`, and `gcal_meet_url`. The user must be an owner, admin, or member of the task's project. If the task already has an event, do not call this tool again.
@@ -540,4 +584,6 @@ Each linked task has `visible`, `task_id`, `code`, `project`, `title`, `status`,
 - Send `size` only when the user gives an estimate or asks you to set one. Report `actual_days` as returned; do not compute days from other fields.
 - Before `create_income` or `create_expense`, show the user what you will register (project, amount, currency, date, client or vendor, status, invoice number) and wait for their confirmation. Send `allow_duplicate: true` only after they confirm a repeated invoice number is a different payment.
 - Report money per currency as `get_project_financials` returns it. Never add or convert amounts in different currencies.
+- For a weekly or progress report, call `get_weekly_report` and write only what it returns. Keep each item in the period it came in, and always include next week.
+- Before `set_milestone_owner`, call `list_project_members` and pass only a returned `user_id` whose access level is owner, admin, or member.
 - On every `create_task` call, decide `tag_names` from the task content. Reuse tags already on the project, or `bug`, `mejora`, `urgente`, and `documentación`. Do not ask the user to pick tags.

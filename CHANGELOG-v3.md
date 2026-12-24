@@ -50,3 +50,10 @@ Cambios de la rama `v3.0`, por fase. El servidor MCP vive en `WorbNet/supabase` 
 - D · `skills/prisma-projects/SKILL.md`: herramientas nuevas `get_project_financials`, `create_income` y `create_expense`, con argumentos, quién puede usarlas (registran el owner y los admins del proyecto; ven también el owner y los admins de su organización, pregunta 22) y scope. Dos reglas nuevas: confirmar antes de registrar dinero y reportar cada moneda aparte.
 - D · `README.md`: la skill nueva, dos líneas en "Qué incluye" y las tres herramientas en "Operaciones". `.cursor-plugin/marketplace.json` lista la skill nueva.
 - Sin cambio de versión del plugin: lo decide Xavier al publicar.
+
+## Fase 9 · reportes y responsable de hito (P7) (`v3.0-p7-reportes`)
+
+- `skills/prisma-projects/SKILL.md`: herramientas nuevas `get_weekly_report` y `set_milestone_owner`, con argumentos, qué devuelve, quién puede usarlas y scope. `list_my_milestones` trae `owner_user_id` y `owner_name` (con "(fuera del proyecto)" si la persona ya no es miembro). Reglas nuevas: el reporte se escribe solo con lo que devuelve la herramienta, y antes de `set_milestone_owner` se llama `list_project_members`.
+- `README.md`: las dos herramientas en "Operaciones" y el responsable en `list_my_milestones`.
+- La skill dice que `list_my_milestones` filtra por empresa y sin archivados, y el servidor no lo hace (NOTAS, ampliación de S13). No se cambia el texto: queda para la Fase 13.
+- Sin cambio de versión del plugin: lo decide Xavier al publicar.
