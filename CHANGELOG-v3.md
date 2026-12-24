@@ -65,3 +65,8 @@ Cambios de la rama `v3.0`, por fase. El servidor MCP vive en `WorbNet/supabase` 
 - Ajustes del PMBOK (2026-12-24): `version` (`full` o `team`, sin dinero, para members), `closings` (hitos cerrados con lista de cierre y lecciones) y el dinero separado en presupuesto contra gasto real (línea base, cambios con su motivo, gasto real y variación) y ganancia. La regla de la skill pide no poner el presupuesto junto a la ganancia y ofrecer la versión del equipo a un member.
 - Ronda 2 (2026-12-24, respuestas de Xavier): la versión `team` es también para los viewers; el periodo es de hasta 366 días contando los dos extremos. La skill ofrece la versión del equipo a un member o a un viewer.
 - Sin cambio de versión del plugin: lo decide Xavier al publicar.
+
+## Fase 13 · seguridad (`v3.0-p13-seguridad`, en curso)
+
+- `skills/prisma-projects/SKILL.md`: manda el rol en el proyecto (preguntas 41 y 43). Registrar decisiones, aprobar, propagar, ver el dinero y recibir el informe completo son del owner y los admins del proyecto; ser admin de la organización o de una empresa socia no cuenta. Un member archiva solo las tareas en las que está.
+- Sin cambio de versión del plugin: lo decide Xavier al publicar.

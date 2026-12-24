@@ -89,7 +89,7 @@ While the card is open, it tells you which card is open, its `project_id` and `m
 
 `get_meeting_cards` is an internal tool used by the card. Do not call it; use `open_meeting_mode` instead.
 
-This tool uses the `projects:read` OAuth scope. Changes from the card need `tasks:write`, and decisions need `projects:write`. Without them, the card is read-only. Viewers see the card but cannot change it. Members can assign new tasks only to themselves; the card says so, and then you should not assign anyone else. Decisions follow the `log_decision` rule: the card shows "Decisión" only to those who govern the project, which can include a member or viewer who is an admin of the project's organization or of a partner company.
+This tool uses the `projects:read` OAuth scope. Changes from the card need `tasks:write`, and decisions need `projects:write`. Without them, the card is read-only. Viewers see the card but cannot change it. Members can assign new tasks only to themselves; the card says so, and then you should not assign anyone else. Decisions follow the `log_decision` rule: the card shows "Decisión" only to those who govern the project: its owner and its admins. A role in the organization or in a partner company does not count.
 
 ### list_my_work_board
 
@@ -154,7 +154,7 @@ This tool uses the `projects:read` OAuth scope.
 
 ### log_decision
 
-Records a decision in the decision log. Only those who govern the project can record one: project owners and admins, and owners or admins of the project's organization or of a partner company who belong to the project (even with member or viewer access there). Other members and viewers cannot.
+Records a decision in the decision log. Only those who govern the project can record one: its owner and its admins. Members and viewers cannot, even if they are admins of the organization or of a partner company.
 
 Arguments:
 
@@ -260,7 +260,7 @@ Arguments:
 - `tag_names`: omit it unless the user asks to change tags. When they do, choose the new set yourself from tags already used on the project, or from `bug`, `mejora`, `urgente`, and `documentación`. Do not ask which tags to apply. Providing the array replaces the current tags. An empty array clears them.
 - `assignee_user_ids`: optional. Adds those users. It does not remove existing assignees. Owners and admins may add any project member. Members may only add themselves.
 - `remove_assignee_user_ids`: optional. Removes those users from `task_assignees`. Owners and admins may remove any assignee. Members may only remove themselves. If the same id is in both lists, it is removed. If the removed user is the primary assignee, the next remaining assignee becomes primary, or the primary assignee is cleared when nobody remains.
-- `review_state`: optional. QA review of a done top-level task in a `dev` milestone: `in_review`, `propagating` (approved; the change goes to other projects), or `closed` (approved; nothing to propagate). Anyone who can edit the task may send it to `in_review` when it has no review yet. Only those who govern the project (owners and admins, and organization admins who are members) approve it or reopen the review. To send a task back, set `status` to `in_progress` instead; that clears the review.
+- `review_state`: optional. QA review of a done top-level task in a `dev` milestone: `in_review`, `propagating` (approved; the change goes to other projects), or `closed` (approved; nothing to propagate). Anyone who can edit the task may send it to `in_review` when it has no review yet. Only those who govern the project (its owner and admins) approve it or reopen the review. To send a task back, set `status` to `in_progress` instead; that clears the review.
 - `blocked_reason`: optional. What or whom the task is waiting for, up to 1000 characters. Only when the task is blocked or you also send `status` `blocked`. Send `null` to clear it. It is cleared automatically when the task stops being blocked.
 - `done_when`: optional. Replaces the acceptance criteria (up to 20 items of `{ "text": "...", "done": true }`). Send the whole list with the items marked; `null` or `[]` clears it.
 - `depends_on`: optional. Replaces the tasks this one waits for (up to 20 ids, same organization, that the user can see); `null` or `[]` clears it. Dependencies on tasks the user cannot see, set by someone else, are kept. Anyone who can edit the task may change them; a task cannot depend on itself, and a dependency that would make a cycle is rejected.
@@ -281,7 +281,7 @@ Arguments:
 - `task_id`: required. The origin task.
 - `targets`: required, 1 to 10 items of `{ "project_id", "milestone_id"?, "target_version"? }`. Projects of the same organization, other than the origin's. `milestone_id` must be an open milestone of that project. `target_version` is free text up to 40 characters, such as `Almanaque 1.4`. The same project with the same version is rejected as already propagated.
 
-Who can use it: those who govern the origin project (owners and admins, and organization admins who are members), and only towards projects where they can create tasks (owner, admin, or member). Viewers of a target project cannot propagate to it.
+Who can use it: those who govern the origin project (its owner and admins), and only towards projects where they can create tasks (owner, admin, or member). Viewers of a target project cannot propagate to it.
 
 It returns the origin (`task_id`, `code`, `review_state`) and one entry per created task with `task_id`, `code`, `project_name`, `milestone`, `target_version`, and `status`.
 
@@ -305,7 +305,7 @@ This tool requires the `tasks:write` OAuth scope.
 
 Archives a task: it leaves every list, board, standup queue, and reminder, but it is not deleted, and its history stays. Its subtasks that are not archived yet are archived with it. It stays archived whatever happens to its status or its milestone, until someone restores it.
 
-Who can archive: owners, admins, and members of the project, and owners or admins of a partner company who are members of the project. Viewers cannot, not even on a task assigned to them.
+Who can archive: owners and admins of the project, any task; members, only the tasks they are on (or a subtask of one). A member can join a task first with a separate `update_task` call. Viewers cannot, not even on a task assigned to them.
 
 Arguments:
 
@@ -376,7 +376,7 @@ Returns the executive report of the projects the user governs, for a period. Rea
 
 Optional arguments:
 
-- `project_id`: one project. Fails unless the user is the project's owner or admin, an owner or admin of a partner company of the project, or a member who is owner or admin of the project's organization.
+- `project_id`: one project. Fails unless the user is the project's owner or admin.
 - `organization_id`: the projects of one organization that the user governs. Do not send it together with `project_id`.
 - `from` and `to`: `YYYY-MM-DD`. By default, from January 1 to today in Bogotá. At most 366 days, counting both ends.
 - `version`: `full` (default) or `team`. `team` is the same report with no money at all: no amounts, no budget, no `over_budget` proposal, no money notes (`variant: "team"`). Everyone in a project gets the `team` version: members and viewers too.
@@ -512,7 +512,7 @@ Optional arguments:
 
 It returns `totals`, `by_client`, and `by_month` (and `by_project` without `project_id`). Each has one entry per currency with `income`, `expense`, `profit`, `margin_pct`, `income_pending`, `expense_pending`, and `movements`. Completed moves count as income or expense; pending ones count only as to collect or to pay. Cancelled moves and internal transfers are left out.
 
-Who sees a project's money: its owners and admins, and the owners and admins of the project's organization (for every project of that organization). Organization owners and admins only see it: registering stays with the project's owners and admins. For a project whose money the user cannot see, the call fails with "Only the owners and admins of the project or of its organization can see its finances."
+Who sees a project's money: only its owners and admins, who also register it. A role in the organization does not count. For a project whose money the user cannot see, the call fails with "Only the owners and admins of the project can see its finances."
 
 This tool requires the `projects:read` OAuth scope.
 
