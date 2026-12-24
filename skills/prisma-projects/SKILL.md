@@ -262,7 +262,7 @@ Arguments:
 - `tag_names`: omit it unless the user asks to change tags. When they do, choose the new set yourself from tags already used on the project, or from `bug`, `mejora`, `urgente`, and `documentación`. Do not ask which tags to apply. Providing the array replaces the current tags. An empty array clears them.
 - `assignee_user_ids`: optional. Adds those users. It does not remove existing assignees. Owners and admins may add any project member. Members may only add themselves.
 - `remove_assignee_user_ids`: optional. Removes those users from `task_assignees`. Owners and admins may remove any assignee. Members may only remove themselves. If the same id is in both lists, it is removed. If the removed user is the primary assignee, the next remaining assignee becomes primary, or the primary assignee is cleared when nobody remains.
-- `review_state`: optional. QA review of a done top-level task in a `dev` milestone: `in_review`, `propagating` (approved; the change goes to other projects), or `closed` (approved; nothing to propagate). Anyone who can edit the task may send it to `in_review` when it has no review yet. Only those who govern the project (its owner and admins) approve it or reopen the review. To send a task back, set `status` to `in_progress` instead; that clears the review.
+- `review_state`: optional. QA review of a done top-level task in a `dev` milestone: `in_review`, `propagating` (approved; the change goes to other projects), or `closed` (approved; nothing to propagate). Anyone who can edit the task may send it to `in_review` when it has no review yet. Only those who govern the project (its owner and admins) approve it or reopen the review, and only when every `done_when` item is done. To send a task back, set `status` to `in_progress` instead; that clears the review.
 - `blocked_reason`: optional. What or whom the task is waiting for, up to 1000 characters. Only when the task is blocked or you also send `status` `blocked`. Send `null` to clear it. It is cleared automatically when the task stops being blocked.
 - `done_when`: optional. Replaces the acceptance criteria (up to 20 items of `{ "text": "...", "done": true }`). Send the whole list with the items marked; `null` or `[]` clears it.
 - `depends_on`: optional. Replaces the tasks this one waits for (up to 20 ids, same organization, that the user can see); `null` or `[]` clears it. Dependencies on tasks the user cannot see, set by someone else, are kept. Anyone who can edit the task may change them; a task cannot depend on itself, and a dependency that would make a cycle is rejected.
@@ -270,13 +270,13 @@ Arguments:
 
 Confirm the task and the new values before calling this tool. Do not say the task was updated unless the tool returns it. The returned task includes `completed_at`, set when the status is `done` and cleared when it is reopened, and the quality fields `code`, `review_state`, `blocked_reason`, and `done_when`.
 
-When the other changes are saved but the review state, the dependencies, or the size are not (for example, a member tries to approve), the tool says so: report both parts to the user. Closing the review (`closed`) of a task whose propagated copies are not all done fails with "Propagated tasks still open: N.".
+When the other changes are saved but the review state, the dependencies, or the size are not (for example, a member tries to approve), the tool says so: report both parts to the user. Closing the review (`closed`) of a task whose propagated copies are not all done fails with "Propagated tasks still open: N.". Approving with items of `done_when` not done fails with "Unchecked done_when criteria: N.".
 
 This tool requires the `tasks:write` OAuth scope.
 
 ### propagate_task
 
-Takes an approved change to other projects. For a done top-level task in a `dev` milestone whose review is `in_review` or `propagating`, it creates one linked task in each chosen project, "at that project's version". The new tasks copy the title, description, priority, and tags, start `pending` and unassigned, and go to the chosen milestone or the project's default milestone. They are linked, not mirrors: each has its own status, dates, and assignees. The origin moves to `review_state` `propagating`, and it can only be closed once every propagated task is done (and approved, when it goes through review).
+Takes an approved change to other projects. For a done top-level task in a `dev` milestone whose review is `in_review` or `propagating`, it creates one linked task in each chosen project, "at that project's version". The new tasks copy the title, description, priority, tags, and assignees, start `pending`, and go to the chosen milestone or the project's default milestone. They are linked, not mirrors: each has its own status, dates, and assignees. The origin moves to `review_state` `propagating`, and it can only be closed once every propagated task is done (and approved, when it goes through review).
 
 Arguments:
 
@@ -285,7 +285,9 @@ Arguments:
 
 Who can use it: those who govern the origin project (its owner and admins), and only towards projects where they can create tasks (owner, admin, or member). Viewers of a target project cannot propagate to it.
 
-It returns the origin (`task_id`, `code`, `review_state`) and one entry per created task with `task_id`, `code`, `project_name`, `milestone`, `target_version`, and `status`.
+It returns the origin (`task_id`, `code`, `review_state`) and one entry per created task with `task_id`, `code`, `project_name`, `milestone`, `target_version`, `status`, `assignees`, and `left_out`. Someone assigned to the origin is left out of a copy when they are not a member of that project (`not_member`), can only view it (`viewer`), or cannot see the chosen milestone (`milestone`). `warnings` says it in words: pass every one of them on to the user, who may want to add that person to the project or assign someone else.
+
+Propagating approves the origin, so it also needs every `done_when` item done.
 
 Confirm the target projects, milestones, and versions with the user before calling this tool. Do not say the change was propagated unless the tool returns the created tasks.
 
@@ -582,8 +584,9 @@ When you report a task with `due_date_inherited: true`, say the date is the mile
 
 - `size`: the estimate, `small` (up to 2 days), `medium` (up to 5), `large` (up to 2 weeks), or `null` when nobody estimated it.
 - `actual_days`: for done tasks, the days from the first time the task went to `in_progress` until it was completed, with one decimal. `0` means it started and finished the same day. `null` when the task is not done or never went through `in_progress` (no start is invented).
+- `initial_size`: the first estimate, present only when the size was changed or cleared later. The app compares the actual days with this one.
 
-When the user asks how good the estimates were, compare `size` with `actual_days` using those ranges (within, over, or under), and say how many tasks have no measured days. Use `get_task_history` to see if the size changed during the work.
+When the user asks how good the estimates were, compare the first estimate (`initial_size` when present, else `size`) with `actual_days` using those ranges (within, over, or under), and say how many tasks have no measured days. Use `get_task_history` to see when the size changed.
 
 ## Links: depends on and propagation
 
@@ -594,6 +597,7 @@ Tasks that have links include a `links` object:
 - `propagated_from`: the origin, with its `target_version`, when this task was propagated from another project.
 - `propagations`: the propagated copies of this task, each with `target_version` and `closed`.
 - `open_propagations`: how many copies are not done yet.
+- `ready_to_close`: `true` when every copy is closed and this task is still `propagating`. Nothing closes on its own: tell the user it can be closed, and send `review_state` `closed` only if they ask.
 - `at_risk`: true when any dependency puts this task at risk.
 
 Each linked task has `visible`, `task_id`, `code`, `project`, `title`, `status`, `review_state`, and `due_date`. When the user cannot see the other task, `visible` is `false` and those fields are `null`: say that it is a task in a project they cannot see, and do not guess what it is.
@@ -613,7 +617,7 @@ Each linked task has `visible`, `task_id`, `code`, `project`, `title`, `status`,
 - After you move a task's due date later with `update_task`, you may ask the user why it moved and record the answer with `set_change_reason`. The question is optional; if the user skips it, record nothing.
 - Report only the reasons and decisions returned by `get_task_history` and `list_decisions`. Do not guess why a task moved.
 - When you set a task to `blocked`, ask what it is waiting for and send it as `blocked_reason`. The question is optional; if the user skips it, send only the status.
-- Before approving a review (`review_state` `propagating` or `closed`), show the user the `done_when` items that are not done and ask them to confirm.
+- Before approving a review (`review_state` `propagating` or `closed`), show the user the `done_when` items that are not done: it cannot be approved until they all are. Never mark an item done just to approve; mark it only when the user says it was verified.
 - Before calling `propagate_task`, list the target projects with their milestone and version and ask the user to confirm.
 - When a task has `links.at_risk`, mention which dependency puts it at risk and why (blocked, overdue, or due later). Report only the links the tools return.
 - When a returned task has `due_date_inherited: true`, say its date comes from the milestone. Send `due_date` only when the user gives one.
