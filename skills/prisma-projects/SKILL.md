@@ -370,6 +370,41 @@ Write the report from this data only. Do not add dates, items, owners, or reason
 
 This tool requires the `projects:read` OAuth scope.
 
+### get_executive_report
+
+Returns the executive report of the projects the user governs, for a period. Read only.
+
+Optional arguments:
+
+- `project_id`: one project. Fails unless the user is the project's owner or admin, an owner or admin of a partner company of the project, or a member who is owner or admin of the project's organization.
+- `organization_id`: the projects of one organization that the user governs. Do not send it together with `project_id`.
+- `from` and `to`: `YYYY-MM-DD`. By default, from January 1 to today in Bogotá. At most 366 days, counting both ends.
+- `version`: `full` (default) or `team`. `team` is the same report with no money at all: no amounts, no budget, no `over_budget` proposal, no money notes (`variant: "team"`). Everyone in a project gets the `team` version: members and viewers too.
+
+Without `project_id` or `organization_id`, it covers every project the user governs (`full`), or every project the user is in (`team`); cancelled projects are left out. When a member or a viewer asks for the report of a project they do not govern, offer the `team` version.
+
+It counts the top-level tasks of every milestone the user can see, archived milestones included, and leaves out tasks archived by hand. It returns:
+
+- `period`, `today`, `horizon_to` (end of next month), `generated_at`, `generated_by`, and `scope` (`kind`, `id`, `name`).
+- `headline`: `tasks_closed` (closed inside the period), `tasks_done` of `tasks_total`, `tasks_open`, `tasks_in_progress`, `tasks_blocked`, `tasks_overdue`, `tasks_due_soon` (from today to `horizon_to`), `milestones_closed` of `milestones_total`, `milestones_ready` (every task done, not closed yet), and `milestones_overdue`.
+- `weeks`: tasks closed per week (Monday), with `by_org`.
+- `organizations` and `projects`: each project with its percent done, overdue and closed tasks, `next` milestone, and `milestones` (each with `state`: `closed`, `ready`, `overdue`, `empty`, or `open`, plus `days_late` and `pct`).
+- `risks`: overdue milestones, overdue tasks per project, open and closed tasks per person, what has no date, and blocked tasks.
+- `upcoming`: milestones with a date up to `horizon_to`.
+- `proposals`: `close_ready`, `redate_overdue`, `date_undated`, `load` (one person with 5 or more open tasks and at least 30% of them), and `over_budget` (actual cost above the budget).
+- `closings`: milestones closed inside the period, with `completed_on`, `owner_name` (`null` when there is none), `tasks_done` of `tasks_total`, and `checklist` (`deliverables_accepted`, `signoff`, `lessons`) or `null`.
+- Money in USD only, up to the end of the period, `full` version only:
+  - Budget against actual cost, per milestone with a budget: `budget_usd` (current), `budget_original_usd` (the baseline, the first budget set), `budget_changes` (each with `changed_on`, `from_usd`, `to_usd`, `by_name`, `decision_id` and `reason`, the decision that explains it), `actual_cost_usd` (paid plus to pay), `budget_variance_usd` (budget minus actual cost; negative means over budget) and `over_budget`. Per project, `budget_usd`, `budget_actual_cost_usd` and `budget_variance_usd` over its budgeted milestones.
+  - Profit, apart: `income_usd`, `expense_usd` (paid), `profit_usd` (collected minus paid), and `pending_income_usd` / `pending_expense_usd`. Never put the budget next to the profit as if they were comparable.
+  - Money fields are `null` where the user cannot see the project's money (`money_visible: false`). Moves in other currencies are not converted; `notes.other_currency_movements` counts them.
+- `notes`: what was left out or could not be counted (reserved projects, tasks archived by hand, cancelled projects, archived milestones without a closing day, other currencies, projects whose money the user does not see).
+
+Tasks of reserved projects count, but their titles come back `null`.
+
+Write the report from this data only. Do not add numbers, dates, or proposals that are not in it, and do not convert currencies. Say what `notes` says was left out.
+
+This tool requires the `projects:read` OAuth scope.
+
 ### set_milestone_owner
 
 Names the one person who answers for a milestone, or clears it.
@@ -585,5 +620,6 @@ Each linked task has `visible`, `task_id`, `code`, `project`, `title`, `status`,
 - Before `create_income` or `create_expense`, show the user what you will register (project, amount, currency, date, client or vendor, status, invoice number) and wait for their confirmation. Send `allow_duplicate: true` only after they confirm a repeated invoice number is a different payment.
 - Report money per currency as `get_project_financials` returns it. Never add or convert amounts in different currencies.
 - For a weekly or progress report, call `get_weekly_report` and write only what it returns. Keep each item in the period it came in, and always include next week.
+- For an executive report (progress, risks, proposals and money over a longer period, for owners and admins), call `get_executive_report` and write only what it returns. Money is in USD; never add other currencies. Report budget against actual cost and profit as two separate things. For a member, or to share with the team, use `version: "team"`.
 - Before `set_milestone_owner`, call `list_project_members` and pass only a returned `user_id` whose access level is owner, admin, or member.
 - On every `create_task` call, decide `tag_names` from the task content. Reuse tags already on the project, or `bug`, `mejora`, `urgente`, and `documentación`. Do not ask the user to pick tags.

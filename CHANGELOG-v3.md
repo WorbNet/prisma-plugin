@@ -57,3 +57,11 @@ Cambios de la rama `v3.0`, por fase. El servidor MCP vive en `WorbNet/supabase` 
 - `README.md`: las dos herramientas en "Operaciones" y el responsable en `list_my_milestones`.
 - La skill dice que `list_my_milestones` filtra por empresa y sin archivados, y el servidor no lo hace (NOTAS, ampliación de S13). No se cambia el texto: queda para la Fase 13.
 - Sin cambio de versión del plugin: lo decide Xavier al publicar.
+
+## Fase 10 · informe ejecutivo (`v3.0-p10-informe`)
+
+- `skills/prisma-projects/SKILL.md`: herramienta nueva `get_executive_report` (solo lectura), con argumentos, qué devuelve, quién la recibe y scope. Regla nueva: el informe se escribe solo con lo que devuelve la herramienta, el dinero va en USD y nunca se suman otras monedas.
+- `README.md`: la herramienta en "Operaciones".
+- Ajustes del PMBOK (2026-12-24): `version` (`full` o `team`, sin dinero, para members), `closings` (hitos cerrados con lista de cierre y lecciones) y el dinero separado en presupuesto contra gasto real (línea base, cambios con su motivo, gasto real y variación) y ganancia. La regla de la skill pide no poner el presupuesto junto a la ganancia y ofrecer la versión del equipo a un member.
+- Ronda 2 (2026-12-24, respuestas de Xavier): la versión `team` es también para los viewers; el periodo es de hasta 366 días contando los dos extremos. La skill ofrece la versión del equipo a un member o a un viewer.
+- Sin cambio de versión del plugin: lo decide Xavier al publicar.
