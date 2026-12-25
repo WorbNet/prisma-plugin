@@ -71,4 +71,5 @@ Cambios de la rama `v3.0`, por fase. El servidor MCP vive en `WorbNet/supabase` 
 - `skills/prisma-projects/SKILL.md`: manda el rol en el proyecto (preguntas 41 y 43). Registrar decisiones, aprobar, propagar, ver el dinero y recibir el informe completo son del owner y los admins del proyecto; ser admin de la organización o de una empresa socia no cuenta. Un member archiva solo las tareas en las que está.
 - `skills/prisma-projects/SKILL.md`: `log_decision` guarda cifrado también el nombre de quién decidió (pregunta 4).
 - `skills/prisma-projects/SKILL.md`: no se aprueba ni se propaga con criterios sin marcar, y Claude nunca marca uno solo para aprobar (pregunta 6). `propagate_task` copia los responsables y devuelve `warnings`, que hay que decirle a la persona (pregunta 10). `ready_to_close` (pregunta 9) e `initial_size` (pregunta 12).
+- `skills/prisma-projects/SKILL.md`: el informe semanal y el ejecutivo incluyen los proyectos reservados, porque son internos; Claude los deja fuera de lo que escriba para gente de fuera (pregunta 31).
 - Sin cambio de versión del plugin: lo decide Xavier al publicar.

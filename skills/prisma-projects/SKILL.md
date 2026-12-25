@@ -356,7 +356,7 @@ Optional arguments:
 - `project_id`: one project the user belongs to. Any status is accepted when it is given.
 - `from` and `to`: `YYYY-MM-DD`. By default, the last 7 days up to today in Bogotá. At most 62 days.
 
-Without `project_id`, it covers the user's active and paused projects. Reserved projects are always left out (`reserved_left_out` counts them); asking for one by id fails.
+Without `project_id`, it covers the user's active and paused projects. It is an internal report: reserved projects are included by name, with `reserved: true`. Leave those out of anything written for people outside the team.
 
 It returns `period`, `generated_at`, `generated_by`, and `projects`. Each project has:
 
@@ -401,9 +401,9 @@ It counts the top-level tasks of every milestone the user can see, archived mile
   - Budget against actual cost, per milestone with a budget: `budget_usd` (current), `budget_original_usd` (the baseline, the first budget set), `budget_changes` (each with `changed_on`, `from_usd`, `to_usd`, `by_name`, `decision_id` and `reason`, the decision that explains it), `actual_cost_usd` (paid plus to pay), `budget_variance_usd` (budget minus actual cost; negative means over budget) and `over_budget`. Per project, `budget_usd`, `budget_actual_cost_usd` and `budget_variance_usd` over its budgeted milestones.
   - Profit, apart: `income_usd`, `expense_usd` (paid), `profit_usd` (collected minus paid), and `pending_income_usd` / `pending_expense_usd`. Never put the budget next to the profit as if they were comparable.
   - Money fields are `null` where the user cannot see the project's money (`money_visible: false`). Moves in other currencies are not converted; `notes.other_currency_movements` counts them.
-- `notes`: what was left out or could not be counted (reserved projects, tasks archived by hand, cancelled projects, archived milestones without a closing day, other currencies, projects whose money the user does not see).
+- `notes`: what was left out or could not be counted (tasks archived by hand, cancelled projects, archived milestones without a closing day, other currencies, projects whose money the user does not see).
 
-Tasks of reserved projects count, but their titles come back `null`.
+It is an internal report: reserved projects come with their name and task titles, marked `reserved: true`. Leave those out of anything written for people outside the team.
 
 Write the report from this data only. Do not add numbers, dates, or proposals that are not in it, and do not convert currencies. Say what `notes` says was left out.
 
