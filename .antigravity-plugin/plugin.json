@@ -9,6 +9,7 @@
   },
   "homepage": "https://app.worb.net",
   "repository": "https://github.com/WorbNet/prisma-plugin",
+  "icon": "./icon.png",
   "suggestedPrompts": [
     "Show my open Worb tasks and today's standup",
     "List my active Worb projects and milestones",

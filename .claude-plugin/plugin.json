@@ -10,5 +10,6 @@
   "homepage": "https://app.worb.net",
   "repository": "https://github.com/WorbNet/prisma-plugin",
   "license": "MIT",
-  "keywords": ["worb", "mcp", "oauth", "profile", "projects", "tasks"]
+  "keywords": ["worb", "mcp", "oauth", "profile", "projects", "tasks"],
+  "icon": "./icon.png"
 }

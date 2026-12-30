@@ -12,7 +12,7 @@
   "repository": "https://github.com/WorbNet/prisma-plugin",
   "license": "MIT",
   "keywords": ["worb", "mcp", "oauth", "profile", "projects", "tasks"],
-  "logo": "https://www.worb.net/assets/icons/worb.svg",
+  "logo": "./icon.png",
   "mcpServers": "./mcp.json",
   "skills": "./skills"
 }
